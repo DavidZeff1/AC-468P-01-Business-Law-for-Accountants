@@ -22,3 +22,11 @@ These notes describe general US principles and model UCC provisions. Local enact
 ## Spring 2027 guide
 
 Open `#guide` for the assessment order, Canvas links, grade weights, deadlines and course resources. The overview pages require a UNA Canvas login. Checkmarks are manual reminders. Open `#grades` to model the 30% quiz and 70% exam weighting. Calculator inputs are temporary and never sent to Canvas. The course-specific assignment links and time limits in `guide.js` should be checked against Canvas before reusing this guide for another term.
+
+## Reading and review
+
+Open `#map/exam1` through `#map/exam4` for linked, printable reviews. Each case follows one business problem across its assigned REG sections. The other 13 lessons retain the shorter supplementary format.
+
+The four notes files contain the decision branches, rules, applications and reasoning checks. The reader joins them to the outline using stable lesson IDs. Page ranges refer to the UWorld reader edition used to prepare the guide. The links open the course library. These are original study notes and the course materials remain the reference for details.
+
+Each assigned lesson offers one worked-question prompt, a practice case and a rule check per concept, plus two true-or-false checks. These total 745 prompts, including paired application and recall questions on the same material. Scoped mock exams sample each lesson, then draw additional prompts to reach 20. A mixed exam samples at least one lesson from each assigned REG section. The question distribution is for practice and does not predict Canvas questions.

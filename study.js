@@ -27,10 +27,47 @@ function shuffle(items) {
 function makeQuestion(l,kind="case") {
   const id = l.id+"/"+kind;
   if (kind==="case") return {id,l,prompt:l.question,answer:l.key,choices:shuffle([l.key,l.wrong1,l.wrong2]),why:l.reason};
+  const item=kind.match(/^(apply|rule|check)(\d+)$/);
+  if(item&&l.deep){
+    const index=Number(item[2]);
+    if(item[1]==="check"){
+      const check=l.deep.checks[index];
+      return {id,l,prompt:"True or false? "+check.claim,answer:check.correct?"True":"False",choices:["True","False"],why:check.why};
+    }
+    const concepts=l.deep.concepts;
+    const correct=concepts[index],apply=item[1]==="apply";
+    const others=shuffle(concepts.filter(c=>c!==correct)).slice(0,2);
+    const prompt=apply?correct.scenario+(correct.scenario.endsWith("?")?"":" Which concept best fits?"):"Which concept matches this rule? "+correct.rule;
+    const why=apply?correct.rule:"Example — "+correct.scenario+" This illustrates "+correct.term+".";
+    return {id,l,prompt,answer:correct.term,choices:shuffle([correct,...others]).map(c=>c.term),why,
+      alternatives:new Map(others.map(c=>[c.term,c.rule]))};
+  }
   const pool = l.unit===1 ? inUnit(2) : inUnit(l.unit).filter(x=>x!==l);
   const choices = shuffle([l,...shuffle(pool).slice(0,2)]);
   if (kind==="term") return {id,l,prompt:"Which term fits this definition? "+l.definition,answer:l.term,choices:choices.map(x=>x.term),why:l.term+" — "+l.definition};
   return {id,l,prompt:"Which statement best explains "+l.term+"?",answer:l.definition,choices:choices.map(x=>x.definition),why:l.definition};
+}
+function questionKinds(l){
+  if(!l.deep)return ["case","term","definition"];
+  return ["case",...l.deep.concepts.map((_,i)=>"apply"+i),...l.deep.checks.map((_,i)=>"check"+i),...l.deep.concepts.map((_,i)=>"rule"+i)];
+}
+function questionCount(scope){
+  return inScope(scope).reduce((n,l)=>n+questionKinds(l).length,0);
+}
+function explain(q,pick){
+  const other=q.alternatives?.get(pick);
+  return "<p>"+q.why+"</p>"+(other?"<p><strong>"+pick+"</strong> — "+other+"</p>":"");
+}
+function mockQuestions(group){
+  // Sample an application from each section, then cover as many lessons as possible.
+  const core=[...new Set(group.map(l=>l.reg))].map(reg=>shuffle(group.filter(l=>l.reg===reg))[0]);
+  const candidates=[...core,...shuffle(group.filter(l=>!core.includes(l)))];
+  const chosen=candidates.slice(0,20).map(l=>makeQuestion(l,shuffle(questionKinds(l).filter(k=>k==="case"||k.startsWith("apply")))[0]));
+  const ids=new Set(chosen.map(q=>q.id));
+  const all=group.flatMap(l=>questionKinds(l).filter(k=>!ids.has(l.id+"/"+k)).map(k=>[l,k]));
+  const applied=shuffle(all.filter(([,k])=>!k.startsWith("rule")));
+  const recall=shuffle(all.filter(([,k])=>k.startsWith("rule")));
+  return shuffle([...chosen,...[...applied,...recall].slice(0,20-chosen.length).map(([l,k])=>makeQuestion(l,k))]);
 }
 function makeQuiz(mode,unit="all") {
   const group=mode==="lesson"?[]:inScope(unit);
@@ -39,13 +76,14 @@ function makeQuiz(mode,unit="all") {
     const [lesson,kind]=id.split("/");
     return makeQuestion(lookup(lesson),kind);
   });
-  else if (mode==="lesson") list=["case","term"].map(kind=>makeQuestion(lookup(unit),kind));
-  else if(mode==="exam") {
-    // Include each assigned REG section on a mixed exam, then fill from other cases.
-    const core=unit==="all"?[...new Set(group.map(l=>l.reg))].map(reg=>shuffle(inScope(reg))[0]):[];
-    const rest=shuffle(group.filter(l=>!core.includes(l)));
-    list=shuffle([...core,...rest].slice(0,20)).map(l=>makeQuestion(l));
-  } else list=shuffle(group.flatMap(l=>["case","term","definition"].map(kind=>makeQuestion(l,kind)))).slice(0,10);
+  else if (mode==="lesson"){
+    const l=lookup(unit);
+    const kinds=questionKinds(l);
+    const order=l.deep?["case",...shuffle(kinds.filter(k=>k.startsWith("apply"))),...shuffle(["check0","check1"]),...shuffle(kinds.filter(k=>k.startsWith("rule")))]:["case","term"];
+    list=order.map(k=>makeQuestion(l,k));
+  }
+  else if(mode==="exam")list=mockQuestions(group);
+  else list=shuffle(group.flatMap(l=>questionKinds(l).map(k=>[l,k]))).slice(0,10).map(([l,k])=>makeQuestion(l,k));
   return {mode,unit,list,index:0,picks:[]};
 }
 function grade(q,choice) {
@@ -92,5 +130,12 @@ function readings(l) {
   };
   const sections={"3.5":209,"3.6":201,"3.9":601,"3.11":509,"3.13":706,"3.14":712,"3.16":716,"6.3":203,"6.4":310,"6.5":324,"6.6":610};
   const section=sections[l.id], chapter=l.unit===3?2:9;
-  return byId[l.id] || (section?[["UCC §"+chapter+"-"+section,ucc(chapter,section)],...sources[l.unit]]:sources[l.unit]);
+  const extraSections={
+    "3.4":[312,313,314,315,316],"3.13":[702,705],"3.14":[713,714,715],
+    "6.3":[315],"6.5":[320,334],"6.6":[615,620]
+  };
+  const bankruptcyRules={"6.7":[303,547],"6.8":[507,523]};
+  const more=[...(extraSections[l.id]||[]).map(n=>["UCC \u00a7"+chapter+"-"+n,ucc(chapter,n)]),
+    ...(bankruptcyRules[l.id]||[]).map(n=>["11 USC \u00a7"+n,usc("11/"+n)])];
+  return [...(byId[l.id] || (section?[["UCC §"+chapter+"-"+section,ucc(chapter,section)],...sources[l.unit]]:sources[l.unit])),...more];
 }

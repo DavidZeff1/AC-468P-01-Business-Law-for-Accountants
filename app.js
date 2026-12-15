@@ -76,7 +76,7 @@ function outlineRows(query=""){
   const q=query.trim().toLowerCase();
   return blocks.map((b,index)=>{
     const all=b.items;
-    const matches=all.filter(l=>[l.sectionLabel,l.title,l.group,b.title,b.label,l.chapter,l.term,l.definition,...l.steps.flat()].join(" ").toLowerCase().includes(q));
+    const matches=all.filter(l=>[l.sectionLabel,l.title,l.group,b.title,b.label,l.chapter,l.term,l.definition,...l.steps.flat(),...(l.deep?.concepts.flatMap(c=>[c.term,c.rule,c.scenario])||[])].join(" ").toLowerCase().includes(q));
     if(!matches.length)return "";
     const n=all.filter(done).length;
     const expanded=q?true:openUnits.has(b.exam);
@@ -92,7 +92,7 @@ function outlineRows(query=""){
     <span class="unitname"><small>${b.exam?"Quiz "+b.exam+" &amp; Exam "+b.exam:"REG 8 · Outside exam scope"}</small><strong>${b.title}</strong></span>
     <span class="meta">${count(matches.length,"lesson")} <span>·</span> ${duration(matches)}</span>
     <span class="mini">${n}/${all.length}${progress(n,all.length)}</span>${icon("down")}</summary>
-    <div class="rows">${rows}${examTools(b)}</div></details>`;
+    <div class="rows">${b.exam?link("#map/"+b.scope,icon("grid",17)+"Study map &amp; printable summary"+icon("arrow",16),"inline back map-link"):""}${rows}${examTools(b)}</div></details>`;
   }).join("")||'<p class="panel pad">No lessons found. Try a term such as “authority”.</p>';
 }
 function home(){
@@ -101,7 +101,7 @@ function home(){
   const n=assigned.filter(done).length, pct=Math.round(n*100/assigned.length);
   const last=assigned.find(l=>l.id===state.last);
   const start=last&&!done(last)?last:assigned.slice(assigned.indexOf(last)+1).find(l=>!done(l))||assigned.find(l=>!done(l))||assigned[0];
-  const shortcuts=[["grades","badge","Grade calculator"],["cards/all","cards","Flashcards"],["exam/all","exam","Mixed mock exam"],["missed/all","review","Review mistakes",missedFor("all").length],["saved","mark","Saved lessons",state.saved.length]];
+  const shortcuts=[["map/exam1","grid","Exam study maps"],["grades","badge","Grade calculator"],["cards/all","cards","Flashcards"],["exam/all","exam","Mixed mock exam"],["missed/all","review","Review mistakes",missedFor("all").length],["saved","mark","Saved lessons",state.saved.length]];
   main.innerHTML=`<section class="hero"><div class="wrap">
     <div class="eyebrow"><i></i> AC-468P-01 <b>·</b> Learning hub</div>
     <h1>Business Law<br><em>for Accountants</em></h1>
@@ -148,14 +148,19 @@ function lesson(l){
     <article>
     <div class="eyebrow">${l.exam?block.label:"Supplement"} · ${l.sectionLabel} ${label("clock",l.listed+(l.listed===l.time?" lecture":" assigned · "+l.time+" in UWorld"))}</div>
     <h1>${l.title}</h1>
+    ${l.deep?studyNavigation(l):""}
     <section class="definition"><h3>${l.term}</h3><p>${l.definition}</p></section>
+    ${l.deep?decisionTree(l):""}
     <h2>How it works</h2>
-    <div class="map">${l.steps.map(([title],i)=>`<a href="#step${i+1}"><small>0${i+1}</small>${title}</a>`).join(icon("arrow"))}</div>
+    ${l.deep?"":`<div class="map">${l.steps.map(([title],i)=>`<a href="#step${i+1}"><small>0${i+1}</small>${title}</a>`).join(icon("arrow"))}</div>`}
     ${l.steps.map(([title,detail],i)=>`<div id="step${i+1}" class="step"><b>${i+1}</b><div><h3>${title}</h3><p>${detail}</p></div></div>`).join("")}
-    <section class="panel pad case"><div class="eyebrow">${icon("case")} Worked example</div><p>${l.example}</p>
+    ${l.deep?comparison(l):""}
+    <section id="case" class="panel pad case"><div class="eyebrow">${icon("case")} Worked example</div><p>${l.example}</p>
     <details><summary>See the reasoning ${icon("down")}</summary><p>${l.solution}</p></details></section>
     ${labs[l.id]?calculator(l.id):""}
+    ${l.deep?recap(l):""}
     <div class="refs">${readings(l).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${icon("up",14)}</a>`).join("")}</div>
+    ${l.deep?`<div id="lesson-practice"><h2>Practice this lesson</h2><p class="muted">${l.deep.concepts.length+1} cases · 2 true or false · ${l.deep.concepts.length} rule checks. Choose one answer at a time. Missed questions are saved for review.</p></div>`:""}
     <div class="panel pad" id="session"></div>
     ${l.exam&&next?.scope!==l.scope?examTools(block):""}
     <div class="row complete">${btn("complete",icon("check")+(done(l)?"Completed":"Mark complete"),done(l)?"ghost selected":"ghost",'aria-pressed="'+done(l)+'"')}
@@ -171,16 +176,21 @@ function speak(){
   const button=$('[data-act="speak"]');
   if(voice){stopVoice();button.innerHTML=icon("sound")+"Listen";return}
   const l=current;
-  voice=new SpeechSynthesisUtterance([l.title,l.term,l.definition,...l.steps.flat(),"Worked example",l.example,l.solution].join(". "));
-  voice.lang="en-US";
-  const active=voice;
-  voice.onend=voice.onerror=e=>{
-    if(voice!==active)return;
-    if(e.type==="error")$("#voiceNote").textContent="Voice unavailable. Check your browser’s speech settings.";
-    button.innerHTML=icon("sound")+"Listen";voice=null;
-  };
+  const queue=spokenLesson(l);
+  function nextChunk(){
+    if(!queue.length){voice=null;button.innerHTML=icon("sound")+"Listen";return}
+    const active=voice=new SpeechSynthesisUtterance(queue.shift());
+    active.lang="en-US";
+    active.onend=()=>{if(voice===active)nextChunk()};
+    active.onerror=()=>{
+      if(voice!==active)return;
+      $("#voiceNote").textContent="Voice unavailable. Check your browser’s speech settings.";
+      button.innerHTML=icon("sound")+"Listen";voice=null;
+    };
+    speechSynthesis.speak(active);
+  }
   button.innerHTML=icon("stop")+"Stop";
-  speechSynthesis.speak(voice);
+  nextChunk();
 }
 function stopVoice(){if(voice){voice=null;speechSynthesis.cancel()}}
 const money=n=>n.toLocaleString("en-US",{style:"currency",currency:"USD"});
@@ -214,8 +224,8 @@ function picker(){
 function practice(){
   const n=inScope(filter).length;
   const tools=[
-    ["quiz","pen","Quick practice",Math.min(n*3,10)+" questions with instant feedback"],
-    ["exam","exam","Mock exam",count(Math.min(n,20),"case")+" with feedback at the end"],
+    ["quiz","pen","Quick practice",Math.min(questionCount(filter),10)+" questions with instant feedback"],
+    ["exam","exam","Mock exam",count(Math.min(questionCount(filter),20),"question")+" with feedback at the end"],
     ["cards","cards","Flashcards",count(n,"term")+" to recall and check"],
     ["missed","review","Review mistakes",count(missedFor(filter).length,"question")+" in this selection"]
   ];
@@ -248,7 +258,7 @@ function renderQuiz(){
     <p>${current&&perfect?"Lesson completed.":perfect?"You answered every question correctly.":"Missed questions are saved for review."}</p>
     <div class="actions">${btn("retry","Try again","ghost")}${!perfect&&mode!=="missed"?link("#missed/"+(current?.scope||filter),"Review mistakes","primary"):""}</div>
     ${list.map((x,i)=>`<details class="result"><summary>${icon(x.answer===picks[i]?"check":"close")}${i+1}. ${x.l.title} ${icon("down")}</summary>
-    <p>${x.prompt}</p><p>Your answer — ${picks[i]}</p><strong>Correct answer — ${x.answer}</strong><p>${x.why}</p>${link(keyLink(x.l),x.l.sectionLabel,"inline")}</details>`).join("")}`;
+    <p>${x.prompt}</p><p>Your answer — ${picks[i]}</p><strong>Correct answer — ${x.answer}</strong>${explain(x,picks[i])}${link(keyLink(x.l),x.l.sectionLabel,"inline")}</details>`).join("")}`;
     return;
   }
   panel.innerHTML=`<div class="row"><span class="eyebrow">${mode==="lesson"?"Lesson check":exam?"Exam in progress":"Practice question"}</span><small>${index+1} / ${list.length}</small></div>
@@ -258,7 +268,7 @@ function renderQuiz(){
     const style=answered&&!exam&&text===q.answer?"correct":text===pick?(exam?"selected":"incorrect"):"";
     return btn("answer",`<b>${"ABC"[i]}</b><span>${text}</span>`,"answer "+style,`data-index="${i}" ${answered&&!exam?"disabled":""}`);
   }).join("")}
-  <div role="status">${answered&&!exam?`<div class="feedback ${pick===q.answer?"yes":"no"}"><b>${pick===q.answer?"Correct":"Correct answer — "+q.answer}</b><p>${q.why}</p></div>`:""}</div>
+  <div role="status">${answered&&!exam?`<div class="feedback ${pick===q.answer?"yes":"no"}"><b>${pick===q.answer?"Correct":"Correct answer — "+q.answer}</b>${explain(q,pick)}</div>`:""}</div>
   ${answered?btn("next",(index+1===list.length?(exam?"Submit exam":"See results"):"Next question")+icon("arrow"),"primary"):""}`;
 }
 function toggleDone(){
@@ -286,12 +296,13 @@ function showCard(){
 }
 function library(saved){
   function results(query=""){
-    const matches=(saved?lessons:inScope(filter)).filter(l=>(!saved||state.saved.includes(l.id))&&[l.term,l.title,l.definition,l.reg].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+    const entries=saved?lessons.filter(l=>state.saved.includes(l.id)).map(l=>({l,term:l.term,definition:l.definition})):glossaryTerms(filter);
+    const matches=entries.filter(({l,term,definition})=>[term,l.title,definition,l.reg].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
     if(!matches.length)return `<p class="pad">${saved&&!state.saved.length?"Use Save inside any lesson to keep it here.":"No results. Try a different term."}</p>`;
-    if(saved)return matches.map(lessonRow).join("");
-    return matches.sort((a,b)=>a.term.localeCompare(b.term)).map(l=>`<section class="entry"><h3>${l.term}</h3><p>${l.definition}</p>${link(keyLink(l),l.sectionLabel+" · "+l.title+icon("arrow",15),"inline")}</section>`).join("");
+    if(saved)return matches.map(({l})=>lessonRow(l)).join("");
+    return matches.sort((a,b)=>a.term.localeCompare(b.term)).map(({l,term,definition})=>`<section class="entry"><h3>${term}</h3><p>${definition}</p>${link(keyLink(l),l.sectionLabel+" · "+l.title+icon("arrow",15),"inline")}</section>`).join("");
   }
-  page(saved?"Saved lessons":"Glossary",(saved?"":picker())+search(saved?"saved lessons":count(inScope(filter).length,"term"))+`<div class="panel" id="results">${results()}</div>`);
+  page(saved?"Saved lessons":"Glossary",(saved?"":picker())+search(saved?"saved lessons":count(glossaryTerms(filter).length,"term"))+`<div class="panel" id="results">${results()}</div>`);
   $(".search input").oninput=e=>$("#results").innerHTML=results(e.target.value);
 }
 function render(){
@@ -301,6 +312,7 @@ function render(){
   filter=scopeTitles.has(scope)?scope:"all";
   current=route.startsWith("lesson-")?lookup(route.slice(7).replace("-",".")):null;
   if(current){openUnits.add(current.exam);lesson(current)}
+  else if(route==="map")examMap(gradedBlocks.find(b=>b.scope===filter)||gradedBlocks[0]);
   else if(route==="guide")passGuide();
   else if(route==="grades")gradePage();
   else if(route==="practice")practice();
@@ -319,11 +331,12 @@ function render(){
   }
 }
 document.addEventListener("click",e=>{
-  const step=e.target.closest(".map a, .skip");
-  if(step){e.preventDefault();$(step.hash).scrollIntoView();if(step.hash==="#main")main.focus();return}
+  const step=e.target.closest(".map a, .jumps a, .overview a, .skip");
+  if(step){e.preventDefault();$(step.hash).scrollIntoView();const target=$(step.hash);target.tabIndex=-1;target.focus({preventScroll:true});return}
   const button=e.target.closest("button[data-act]");
   if(!button)return;
   const act=button.dataset.act;
+  if(act==="print")window.print();
   if(act==="clearGrades"){
     for(const field of document.querySelectorAll(".scores input"))field.value="";
     refreshEstimate();

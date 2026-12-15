@@ -47,6 +47,7 @@ function passGuide(){
         <div><h3>${b.title}</h3><strong>REG ${regList(b)}</strong>
         <small>${b.items.length} lessons · ${duration(b.items)}</small>
         <div class="road-links">${link("#course/"+b.scope,"Study lessons"+icon("next",14),"inline")}
+        ${link("#map/"+b.scope,"Study map"+icon("next",14),"inline")}
         ${link("#practice/"+b.scope,"Practice"+icon("next",14),"inline")}</div></div></div>
         ${gradedPair(b)}</div>`).join("")}
       </div>

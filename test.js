@@ -90,7 +90,14 @@ vm.runInContext(`
   assert(!assigned.some(l=>l.reg==="8.01"));
   for(const b of blocks){
     visit("#exam/"+b.scope);
-    assert.equal(quiz.list.length,b.items.length);
+    assert.equal(quiz.list.length,20);
+    assert.equal(new Set(quiz.list.map(q=>q.id)).size,20);
+    assert.equal(new Set(quiz.list.map(q=>q.l.id)).size,b.items.length);
+    if(b.exam){
+      visit("#map/"+b.scope);
+      for(const l of b.items)assert(main.innerHTML.includes(takeaways[l.id]));
+      for(const reg of Object.keys(b.sections))assert(main.innerHTML.includes("#quiz/"+reg));
+    }
     assert(quiz.list.every(q=>q.l.scope===b.scope));
     visit("#cards/"+b.scope);
     assert.equal(deck.items.length,b.items.length);
@@ -99,7 +106,7 @@ vm.runInContext(`
     visit("#quiz/"+scope);
     assert(quiz.list.every(q=>inScope(scope).includes(q.l)));
     visit("#glossary/"+scope);
-    assert.equal((main.innerHTML.match(/class="entry"/g)||[]).length,inScope(scope).length);
+    assert.equal((main.innerHTML.match(/class="entry"/g)||[]).length,glossaryTerms(scope).length);
   }
   visit("#lesson-2-8");
   assert(main.innerHTML.includes("#lesson-5-1"));
@@ -132,9 +139,31 @@ vm.runInContext(`
     assert.equal(current.id,l.id);
     assert(main.innerHTML.includes(l.solution));
     assert(!$("#session").innerHTML.includes(l.reason));
-    respond(true); respond(true);
+    if(l.exam){
+      assert(pageRefs[l.id] && main.innerHTML.includes(pageRefs[l.id]));
+      assert(main.innerHTML.includes(l.deep.decision) && main.innerHTML.includes(takeaways[l.id]));
+      assert([2,3].includes(l.deep.branches.length));
+      for(const parts of l.deep.branches)assert(parts.length===2&&parts.every(Boolean));
+      assert(l.deep.concepts.length>=5);
+      for(const c of l.deep.concepts)assert(c.term&&c.rule&&c.scenario&&spokenLesson(l).includes(c.rule));
+      assert.equal(l.deep.checks.length,2);
+      assert.equal(new Set(l.deep.checks.map(c=>c.correct)).size,2);
+      assert(quiz.list.length>=10 && quiz.list.length<=20);
+      assert.equal(new Set(quiz.list.map(q=>q.prompt)).size,quiz.list.length);
+      for(const q of quiz.list){
+        assert(q.prompt && q.why && q.choices.includes(q.answer));
+        assert(q.choices.length>=2 && new Set(q.choices).size===q.choices.length);
+        assert(![q.prompt,q.why,q.answer].join(" ").includes("undefined"));
+        grade(q,q.choices.find(c=>c!==q.answer));
+        const retry=makeQuiz("missed",l.scope).list[0];
+        assert.equal(retry.id,q.id);
+        assert.equal(retry.answer,q.answer);
+        grade(retry,retry.answer);
+      }
+    }
+    for(const q of quiz.list)respond(true);
     assert(done(l));
-    assert.match($("#session").innerHTML,/2 of 2 correct/);
+    assert($("#session").innerHTML.includes(quiz.list.length+" of "+quiz.list.length+" correct"));
     if(labs[l.id])assert.doesNotMatch($(".lab output").innerHTML,/NaN/);
   }
   assert.equal(loadProgress().done.length,62);
@@ -165,6 +194,6 @@ vm.runInContext(`
   click("unknown");assert.equal(deck.items.length,48);
   visit("#glossary");assert(main.innerHTML.includes("Subrogation"));
   visit("#course");assert(main.innerHTML.includes("100%"));
-  console.log("Passed: guide, grade calculator, 8 Canvas links, 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, 186 question variants, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
+  console.log("Passed: guide, grade calculator, 8 Canvas links, 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, " + questionCount("all") + " assigned practice prompts, " + glossaryTerms("all").length + " glossary entries, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
 `,context);
 
