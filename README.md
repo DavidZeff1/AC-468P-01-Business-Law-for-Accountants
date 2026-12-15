@@ -1,6 +1,17 @@
 # Business Law for Accountants · AC-468P-01
 
-An independent study companion for the 62 lectures in the seven units of AC 468P. The outline and running times follow the UWorld lecture library as of December 15, 2026. Lesson notes, scenarios and questions are original study aids. No account connection, course recordings, graded assessments or private student data are included.
+An independent study companion for AC 468P. The assignment schedule sets the order of the 49 assigned lessons. The 13 REG 8 lessons from the UWorld lecture library remain available as a separate supplement. They do not count toward assigned progress or appear in the four exam sets. The four times that differ from the library are starred, with both durations shown in the lessons.
+
+| Canvas quiz and exam | REG sections | Lessons | Scheduled video time |
+| --- | --- | ---: | ---: |
+| 1 | 2.01, 4.01, 4.02 | 9 | 3:35:12 |
+| 2 | 5.01, 5.02 | 9 | 3:00:31 |
+| 3 | 6.01, 6.02, 6.03 | 16 | 5:30:28 |
+| 4 | 7.01, 9.01, 9.02 | 15 | 5:23:18 |
+
+The 11 UWorld assignments are optional and ungraded. All four graded quizzes and all four graded exams take place in Canvas. Checkboxes in this guide are personal reminders only. The practice cases, quizzes and mock exams are original exercises and do not submit work to either platform. Course recordings and private student data are excluded.
+
+The file `syllabus.js` maps the existing lecture keys to REG sections. Keep those original keys stable for saved links and progress.
 
 Open `index.html` in a modern browser or serve the repository as a static site. For local development run `python3 -m http.server 8080`. On Vercel use the repository root and the Other preset, with no build command. Run `node test.js` to check course coverage and study behavior.
 

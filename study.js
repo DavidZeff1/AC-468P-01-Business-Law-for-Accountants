@@ -1,6 +1,6 @@
 const lookup = id => lessons.find(item => item.id === id);
 const inUnit = unit => lessons.filter(l => !Number(unit) || l.unit === Number(unit));
-const initial = () => ({done:[], saved:[], missed:[], known:[], last:"", dark:false, exams:[]});
+const initial = () => ({done:[], saved:[], checklist:[], missed:[], known:[], last:"", dark:false, exams:[]});
 const storageKey = "ac468p:study:v1";
 function loadProgress() {
   try { return {...initial(), ...JSON.parse(localStorage.getItem(storageKey))}; }
@@ -32,17 +32,17 @@ function makeQuestion(l,kind="case") {
   if (kind==="term") return {id,l,prompt:"Which term fits this definition? "+l.definition,answer:l.term,choices:choices.map(x=>x.term),why:l.term+" — "+l.definition};
   return {id,l,prompt:"Which statement best explains "+l.term+"?",answer:l.definition,choices:choices.map(x=>x.definition),why:l.definition};
 }
-function makeQuiz(mode,unit=0) {
-  const group=inUnit(unit);
+function makeQuiz(mode,unit="all") {
+  const group=mode==="lesson"?[]:inScope(unit);
   let list;
-  if (mode==="missed") list=shuffle(state.missed).map(id=>{
+  if (mode==="missed") list=shuffle(missedFor(unit)).map(id=>{
     const [lesson,kind]=id.split("/");
     return makeQuestion(lookup(lesson),kind);
   });
   else if (mode==="lesson") list=["case","term"].map(kind=>makeQuestion(lookup(unit),kind));
   else if(mode==="exam") {
-    // Represent every unit on a full-course exam, then fill from other cases.
-    const core=Number(unit)?[]:outline.units.map((_,i)=>shuffle(inUnit(i+1))[0]);
+    // Include each assigned REG section on a mixed exam, then fill from other cases.
+    const core=unit==="all"?[...new Set(group.map(l=>l.reg))].map(reg=>shuffle(inScope(reg))[0]):[];
     const rest=shuffle(group.filter(l=>!core.includes(l)));
     list=shuffle([...core,...rest].slice(0,20)).map(l=>makeQuestion(l));
   } else list=shuffle(group.flatMap(l=>["case","term","definition"].map(kind=>makeQuestion(l,kind)))).slice(0,10);

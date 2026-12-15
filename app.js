@@ -25,29 +25,29 @@ const icons={
 const icon=(name,size=18)=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
 const $=s=>document.querySelector(s);
 const main=$("#main");
-const unitIcons=["badge","scales","paper","building","people","coin","case"];
 const done=l=>state.done.includes(l.id);
 const keyLink=l=>"#lesson-"+l.id.replace(".","-");
 const count=(n,word)=>n+" "+word+(n===1?"":"s");
 const uw="https://lp.uworld.com/app/student/v81/lecture-library/74130";
 const progress=(n,total)=>`<progress value="${n}" max="${total}" aria-label="${n} of ${total} complete"></progress>`;
 const duration=arr=>{
-  const seconds=arr.reduce((s,x)=>s+x.seconds,0);
+  const seconds=arr.reduce((s,x)=>s+x.scheduledSeconds,0);
   const m=Math.floor(seconds/60);
-  return m>=60?Math.floor(m/60)+"h "+m%60+"m":Math.ceil(seconds/60)+"m";
+  return m>=60?Math.floor(m/60)+"h "+m%60+"m":m+"m";
 };
 const link=(href,body,cls="")=>`<a href="${href}" class="${cls}">${body}</a>`;
 const btn=(act,body,cls="ghost",attrs="")=>`<button data-act="${act}" class="${cls}" ${attrs}>${body}</button>`;
 const label=(name,body)=>`<span class="inline">${icon(name,16)}${body}</span>`;
 const openUnits=new Set([1]);
-let current,quiz,deck,filter=0,route,voice;
+let current,quiz,deck,filter="all",route,voice;
 function header(){
   document.documentElement.dataset.theme=state.dark?"dark":"light";
   const nav=[["course","book","Course"],["practice","pen","Practice"],["cards","cards","Flashcards"],["glossary","list","Glossary"]];
+  if(current)filter=current.scope;
   const active=current?"course":["exam","missed","quiz"].includes(route)?"practice":route;
   $("header").innerHTML=`<div class="wrap bar">
     ${link("#course",icon("scales",28)+"AC-468P","brand")}
-    <nav aria-label="Main">${nav.map(([url,i,title])=>link("#"+url,icon(i,17)+title,active===url?"active":"")).join("")}</nav>
+    <nav aria-label="Main">${nav.map(([url,i,title])=>link("#"+url+(url==="course"||filter==="all"?"":"/"+filter),icon(i,17)+title,active===url?"active":"")).join("")}</nav>
     <div class="tools">${btn("theme",icon(state.dark?"sun":"moon",19),"round",'aria-label="Toggle dark mode"')}
     <a class="uw" target="_blank" rel="noopener noreferrer" href="${uw}">UWorld ${icon("up",15)}</a></div></div>`;
 }
@@ -55,41 +55,63 @@ function search(what){
   return `<label class="search">${icon("search",17)}<input type="search" placeholder="Search ${what}" aria-label="Search ${what}"></label>`;
 }
 function lessonRow(l){
-  return link(keyLink(l),`<span class="bubble ${done(l)?"passed":""}">${icon(done(l)?"check":"play",14)}</span><small>${l.id}</small><span>${l.title}</span>${state.saved.includes(l.id)?icon("mark",14):""}<time>${l.time}</time>`,"lessonrow");
+  return link(keyLink(l),`<span class="bubble ${done(l)?"passed":""}">${icon(done(l)?"check":"play",14)}</span><small>${l.reg} · ${l.number}</small><span>${l.title}</span>${state.saved.includes(l.id)?icon("mark",14):""}<time title="${l.listed===l.time?"Lecture duration":"UWorld shows "+l.time}">${l.listed}${l.listed!==l.time?"*":""}</time>`,"lessonrow");
+}
+function tick(id,label){
+  return `<label class="task"><input type="checkbox" data-task="${id}" ${state.checklist.includes(id)?"checked":""}>${label}</label>`;
+}
+function examTools(b){
+  return `<div class="block-tools">
+    ${b.exam?`<div class="grades"><strong>Graded in Canvas</strong>${tick("quiz"+b.exam,"Quiz "+b.exam)}${tick("exam"+b.exam,"Exam "+b.exam)}</div>`:""}
+    <div class="actions">${link("#quiz/"+b.scope,icon("pen",16)+"Practice quiz","ghost")}
+    ${link("#cards/"+b.scope,icon("cards",16)+"Flashcards","ghost")}
+    ${b.exam?link("#exam/"+b.scope,icon("exam",16)+"Mock exam "+b.exam,"primary"):""}</div>
+  </div>`;
 }
 function outlineRows(query=""){
   const q=query.trim().toLowerCase();
-  return outline.units.map((title,index)=>{
-    const unit=index+1,all=inUnit(unit);
-    const matches=all.filter(l=>[l.id,l.title,l.group,title,l.term,l.definition,...l.steps.flat()].join(" ").toLowerCase().includes(q));
+  return blocks.map((b,index)=>{
+    const all=b.items;
+    const matches=all.filter(l=>[l.sectionLabel,l.title,l.group,b.title,b.label,l.chapter,l.term,l.definition,...l.steps.flat()].join(" ").toLowerCase().includes(q));
     if(!matches.length)return "";
     const n=all.filter(done).length;
-    const expanded=q?true:openUnits.has(unit);
-    return `<details class="unit panel" data-unit="${unit}" ${expanded?"open":""}>
-    <summary><span class="tile tone${unit}">${icon(unitIcons[index],23)}</span>
-    <span class="unitname"><small>Unit ${String(unit).padStart(2,"0")}</small><strong>${title}</strong></span>
+    const expanded=q?true:openUnits.has(b.exam);
+    const rows=Object.keys(b.sections).map(reg=>{
+      const shown=matches.filter(l=>l.reg===reg);
+      if(!shown.length)return "";
+      return `<div class="reg"><h4>REG ${reg} · ${shown[0].group}</h4>
+       ${shown.map(lessonRow).join("")}
+       ${b.exam?tick("uw"+reg,"UWorld "+reg+" assignment · Optional, ungraded"):""}</div>`;
+    }).join("");
+    return `<details class="unit panel" data-unit="${b.exam}" ${expanded?"open":""}>
+    <summary><span class="tile tone${index+1}">${icon(b.icon,23)}</span>
+    <span class="unitname"><small>${b.exam?"Quiz "+b.exam+" &amp; Exam "+b.exam:"REG 8 · Outside exam scope"}</small><strong>${b.title}</strong></span>
     <span class="meta">${count(matches.length,"lesson")} <span>·</span> ${duration(matches)}</span>
     <span class="mini">${n}/${all.length}${progress(n,all.length)}</span>${icon("down")}</summary>
-    <div class="rows">${matches.map((l,i)=> (all[0].group!==all[all.length-1].group && matches[i-1]?.group!==l.group?`<h4>${l.group}</h4>`:"")+lessonRow(l)).join("")}</div></details>`;
+    <div class="rows">${rows}${examTools(b)}</div></details>`;
   }).join("")||'<p class="panel pad">No lessons found. Try a term such as “authority”.</p>';
 }
 function home(){
-  const n=state.done.length, pct=Math.round(n*100/lessons.length);
-  const last=lookup(state.last);
-  const start=last&&!done(last)?last:lessons.slice(lessons.indexOf(last)+1).find(l=>!done(l))||lessons.find(l=>!done(l))||lessons[0];
-  const shortcuts=[["cards","cards","Flashcards"],["exam","exam","Mock exam"],["missed","review","Review mistakes",state.missed.length],["saved","mark","Saved lessons",state.saved.length]];
+  const n=assigned.filter(done).length, pct=Math.round(n*100/assigned.length);
+  const last=assigned.find(l=>l.id===state.last);
+  const start=last&&!done(last)?last:assigned.slice(assigned.indexOf(last)+1).find(l=>!done(l))||assigned.find(l=>!done(l))||assigned[0];
+  const shortcuts=[["cards/all","cards","Flashcards"],["exam/all","exam","Mixed mock exam"],["missed/all","review","Review mistakes",missedFor("all").length],["saved","mark","Saved lessons",state.saved.length]];
   main.innerHTML=`<section class="hero"><div class="wrap">
     <div class="eyebrow"><i></i> AC-468P-01 <b>·</b> Learning hub</div>
     <h1>Business Law<br><em>for Accountants</em></h1>
-    <div class="stats">${label("grid","7 units")}${label("book","62 lessons")}${label("clock",duration(lessons)+" of lectures")}</div>
-    ${link(keyLink(start),(n===62?"Review course":last||n?"Resume learning":"Start learning")+icon("arrow"),"primary")}
+    <div class="stats">${label("grid","4 exams")}${label("book","49 lessons")}${label("clock",duration(assigned)+" assigned")}</div>
+    ${link(keyLink(start),(n===assigned.length?"Review course":last||n?"Resume learning":"Start learning")+icon("arrow"),"primary")}
     <img src="court.svg" alt="" fetchpriority="high"></div></section>
     <div class="wrap dashboard">
       <section><div class="row heading"><h2>Course outline</h2>${search("lessons")}</div>
-      <div id="outline">${outlineRows()}</div></section>
+      <div id="outline">${outlineRows()}</div>
+      <p class="note">* Times follow the assignment schedule. Open a starred lesson to compare the UWorld duration.</p></section>
       <aside><div class="panel pad"><div class="row"><h3>Your progress</h3><strong class="percent">${pct}%</strong></div>
-      ${progress(n,lessons.length)}<span class="muted">${n} of 62 lessons completed</span></div>
+      ${progress(n,assigned.length)}<span class="muted">${n} of 49 assigned lessons completed</span></div>
       <div class="panel shortcuts"><h3>Study tools</h3>${shortcuts.map(([url,i,title,num])=>link("#"+url,`${icon(i,19)}${title}${num!==undefined?`<small>${num}</small>`:""}${icon("next",16)}`)).join("")}</div>
+      <div class="panel pad schedule"><h3>Course checklist</h3>
+      <p>Complete each graded quiz and exam in Canvas. Use the checkboxes here to track them yourself.</p>
+      <p>UWorld assignments and practice on this site are ungraded. REG 8 is excluded from the four exams.</p></div>
       </aside></div>`;
   $(".search input").oninput=e=>$("#outline").innerHTML=outlineRows(e.target.value);
   $("#outline").addEventListener("toggle",e=>{
@@ -104,18 +126,19 @@ function saveButton(l){
   return btn("save",icon("mark",17)+(saved?"Saved":"Save"),saved?"ghost selected":"ghost",`aria-pressed="${saved}"`);
 }
 function lesson(l){
-  state.last=l.id;save();
-  const index=lessons.indexOf(l);
-  const previous=lessons[index-1],next=lessons[index+1];
+  if(l.exam){state.last=l.id;save()}
+  const block=blockOf(l),path=l.exam?assigned:extra;
+  const index=path.indexOf(l);
+  const previous=path[index-1],next=path[index+1];
   const listen="speechSynthesis" in window?btn("speak",icon("sound")+"Listen"):"";
   main.innerHTML=`<div class="wrap reading">
     <div class="row">${returnLink()}<div class="inline">${listen}<span id="saveBtn">${saveButton(l)}</span></div></div>
     <div class="reader">
-    <aside class="panel sidebar"><details open><summary>Unit ${l.unit} · ${l.chapter}${icon("down")}</summary>
-    ${inUnit(l.unit).map(x=>link(keyLink(x),`<small>${x.id}</small>${x.title}${done(x)?icon("check",15):""}`,x===l?"here":"")).join("")}
+    <aside class="panel sidebar"><details open><summary>${block.label} · ${block.title}${icon("down")}</summary>
+    ${block.items.map(x=>link(keyLink(x),`<small>${x.reg} · ${x.number}</small>${x.title}${done(x)?icon("check",15):""}`,x===l?"here":"")).join("")}
     </details></aside>
     <article>
-    <div class="eyebrow">Lesson ${l.id} <b>·</b> ${label("clock",l.time+" lecture")}</div>
+    <div class="eyebrow">${l.exam?block.label:"Supplement"} · ${l.sectionLabel} ${label("clock",l.listed+(l.listed===l.time?" lecture":" assigned · "+l.time+" in UWorld"))}</div>
     <h1>${l.title}</h1>
     <section class="definition"><h3>${l.term}</h3><p>${l.definition}</p></section>
     <h2>How it works</h2>
@@ -126,9 +149,10 @@ function lesson(l){
     ${labs[l.id]?calculator(l.id):""}
     <div class="refs">${readings(l).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${icon("up",14)}</a>`).join("")}</div>
     <div class="panel pad" id="session"></div>
+    ${l.exam&&next?.scope!==l.scope?examTools(block):""}
     <div class="row complete">${btn("complete",icon("check")+(done(l)?"Completed":"Mark complete"),done(l)?"ghost selected":"ghost",'aria-pressed="'+done(l)+'"')}
-    ${next?link(keyLink(next),"Next lesson "+next.id+icon("arrow"),"primary"):link("#course","Finish course"+icon("arrow"),"primary")}</div>
-    ${previous?link(keyLink(previous),icon("back",16)+"Previous lesson · "+previous.id,"inline back"):""}
+    ${next?link(keyLink(next),(next.scope===l.scope?"Next lesson":blockOf(next).label+" lessons")+icon("arrow"),"primary"):link("#course","Course outline"+icon("arrow"),"primary")}</div>
+    ${previous?link(keyLink(previous),icon("back",16)+"Previous lesson · "+previous.sectionLabel,"inline back"):""}
     <p id="voiceNote" role="status"></p></article></div></div>`;
   if(matchMedia("(max-width:850px)").matches)$(".sidebar details").open=false;
   if(labs[l.id]){ $(".lab").oninput=calculate;calculate(); }
@@ -177,30 +201,30 @@ function page(title,content){
   main.innerHTML=`<div class="wrap sub">${returnLink()}<h1>${title}</h1>${content}</div>`;
 }
 function picker(){
-  return `<label class="inline">Scope <select id="scope" aria-label="Choose a unit">${["All units",...outline.units].map((s,i)=>`<option value="${i}" ${i==filter?"selected":""}>${i?i+". ":""}${s}</option>`).join("")}</select></label>`;
+  return `<label class="inline">Scope <select id="scope" aria-label="Choose an exam or REG section">${[...scopeTitles].map(([id,title])=>`<option value="${id}" ${id===filter?"selected":""}>${title}</option>`).join("")}</select></label>`;
 }
 function practice(){
-  const n=inUnit(filter).length;
+  const n=inScope(filter).length;
   const tools=[
     ["quiz","pen","Quick practice",Math.min(n*3,10)+" questions with instant feedback"],
     ["exam","exam","Mock exam",count(Math.min(n,20),"case")+" with feedback at the end"],
     ["cards","cards","Flashcards",count(n,"term")+" to recall and check"],
-    ["missed","review","Review mistakes",count(state.missed.length,"question")+" across all units"]
+    ["missed","review","Review mistakes",count(missedFor(filter).length,"question")+" in this selection"]
   ];
-  page("Practice",picker()+`<div class="modes">${tools.map(([url,i,t,detail])=>link("#"+url,`${icon(i,25)}<h3>${t}</h3>${detail}`,"panel pad")).join("")}</div>
-  ${state.exams.length?"<h2>Recent exams</h2>"+state.exams.map(x=>`<div class="panel pad row">${x.date} · ${x.unit?"Unit "+x.unit:"All units"}<strong>${x.score} / ${x.total}</strong></div>`).join(""):""}`);
+  page("Practice",picker()+`<p class="muted">Choose an exam or section to focus your practice. Only assessments taken in Canvas count toward your grade.</p><div class="modes">${tools.map(([url,i,t,detail])=>link("#"+url+"/"+filter,`${icon(i,25)}<h3>${t}</h3>${detail}`,"panel pad")).join("")}</div>
+  ${state.exams.length?"<h2>Recent practice exams</h2>"+state.exams.map(x=>`<div class="panel pad row">${x.date} · ${scopeTitles.get(x.unit)||"Previous course layout"}<strong>${x.score} / ${x.total}</strong></div>`).join(""):""}`);
 }
 const modeTitles={exam:"Mock exam",lesson:"Lesson check",missed:"Review mistakes",quiz:"Quick practice"};
 function run(mode){
   quiz=makeQuiz(mode,filter);
-  page(modeTitles[mode],`<div class="quizbar">${mode==="missed"?"All units":picker()}${link("#practice","Practice menu","inline")}</div><section class="panel pad" id="session"></section>`);
+  page(mode==="exam"&&filter.startsWith("exam")?"Mock exam "+filter.slice(4):modeTitles[mode],`<div class="quizbar">${picker()}${link("#practice/"+filter,"Practice menu","inline")}</div><section class="panel pad" id="session"></section>`);
   renderQuiz();
 }
 function renderQuiz(){
   const {list,index,picks,mode}=quiz;
   const panel=$("#session");
   if(!list.length){
-    panel.innerHTML=`<h3>No missed questions</h3><p>Questions you miss will appear here until you answer them correctly.</p>${link("#quiz","Practice now","primary")}`;return;
+    panel.innerHTML=`<h3>No missed questions</h3><p>Questions you miss will appear here until you answer them correctly.</p>${link("#quiz/"+filter,"Practice now","primary")}`;return;
   }
   const exam=mode==="exam",q=list[index],pick=picks[index];
   const answered=pick!==undefined;
@@ -214,9 +238,9 @@ function renderQuiz(){
     if(current&&perfect&&!done(current))toggleDone();
     panel.innerHTML=`<div class="eyebrow">${modeTitles[mode]}</div><h2>${score} of ${list.length} correct</h2>
     <p>${current&&perfect?"Lesson completed.":perfect?"You answered every question correctly.":"Missed questions are saved for review."}</p>
-    <div class="actions">${btn("retry","Try again","ghost")}${!perfect&&mode!=="missed"?link("#missed","Review mistakes","primary"):""}</div>
+    <div class="actions">${btn("retry","Try again","ghost")}${!perfect&&mode!=="missed"?link("#missed/"+(current?.scope||filter),"Review mistakes","primary"):""}</div>
     ${list.map((x,i)=>`<details class="result"><summary>${icon(x.answer===picks[i]?"check":"close")}${i+1}. ${x.l.title} ${icon("down")}</summary>
-    <p>${x.prompt}</p><p>Your answer — ${picks[i]}</p><strong>Correct answer — ${x.answer}</strong><p>${x.why}</p>${link(keyLink(x.l),"Lesson "+x.l.id,"inline")}</details>`).join("")}`;
+    <p>${x.prompt}</p><p>Your answer — ${picks[i]}</p><strong>Correct answer — ${x.answer}</strong><p>${x.why}</p>${link(keyLink(x.l),x.l.sectionLabel,"inline")}</details>`).join("")}`;
     return;
   }
   panel.innerHTML=`<div class="row"><span class="eyebrow">${mode==="lesson"?"Lesson check":exam?"Exam in progress":"Practice question"}</span><small>${index+1} / ${list.length}</small></div>
@@ -235,38 +259,40 @@ function toggleDone(){
   button.innerHTML=icon("check")+(done(current)?"Completed":"Mark complete");
   button.setAttribute("aria-pressed",String(done(current)));
   button.classList.toggle("selected",done(current));
-  $(".here").innerHTML=`<small>${current.id}</small>${current.title}${done(current)?icon("check",15):""}`;
+  $(".here").innerHTML=`<small>${current.reg} · ${current.number}</small>${current.title}${done(current)?icon("check",15):""}`;
 }
 function cards(unknown=false){
-  const all=inUnit(filter);
+  const all=inScope(filter);
   deck={items:shuffle(all.filter(l=>!unknown||!state.known.includes(l.id))),index:0,flipped:false};
   page("Flashcards",`<div class="quizbar">${picker()}${btn("unknown","Study remaining")}</div><div id="deck"></div>`);
   showCard();
 }
 function showCard(){
-  const {items,index,flipped}=deck,l=items[index],all=inUnit(filter);
+  const {items,index,flipped}=deck,l=items[index],all=inScope(filter);
   const n=all.filter(x=>state.known.includes(x.id)).length;
   $("#deck").innerHTML=l?`<div class="row"><small>Card ${index+1} of ${items.length}</small><small>${n} of ${all.length} known</small></div>
   ${btn("flip",`<small>${flipped?"Definition":"Recall the meaning"}</small><span>${flipped?l.definition:l.term}</span>${label("flip","Flip card")}`,"flash panel")}
-  <div class="row">${btn("again","Study again","ghost",flipped?"":"disabled")}${link(keyLink(l),"Lesson "+l.id,"inline")}${btn("know","I know it","primary",flipped?"":"disabled")}</div>`:
+  <div class="row">${btn("again","Study again","ghost",flipped?"":"disabled")}${link(keyLink(l),l.sectionLabel,"inline")}${btn("know","I know it","primary",flipped?"":"disabled")}</div>`:
   `<div class="panel pad"><h3>${n} of ${all.length} terms known</h3><p>${n===all.length?"You marked every term in this set as known.":"Try another round with just the remaining terms."}</p>
   <div class="actions">${btn("shuffle","Shuffle all") }${n<all.length?btn("unknown","Study remaining","primary"):""}</div></div>`;
 }
 function library(saved){
   function results(query=""){
-    const matches=lessons.filter(l=>(!saved||state.saved.includes(l.id))&&[l.term,l.title,l.definition].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
+    const matches=(saved?lessons:inScope(filter)).filter(l=>(!saved||state.saved.includes(l.id))&&[l.term,l.title,l.definition,l.reg].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
     if(!matches.length)return `<p class="pad">${saved&&!state.saved.length?"Use Save inside any lesson to keep it here.":"No results. Try a different term."}</p>`;
     if(saved)return matches.map(lessonRow).join("");
-    return matches.sort((a,b)=>a.term.localeCompare(b.term)).map(l=>`<section class="entry"><h3>${l.term}</h3><p>${l.definition}</p>${link(keyLink(l),"Lesson "+l.id+" · "+l.title+icon("arrow",15),"inline")}</section>`).join("");
+    return matches.sort((a,b)=>a.term.localeCompare(b.term)).map(l=>`<section class="entry"><h3>${l.term}</h3><p>${l.definition}</p>${link(keyLink(l),l.sectionLabel+" · "+l.title+icon("arrow",15),"inline")}</section>`).join("");
   }
-  page(saved?"Saved lessons":"Glossary",search(saved?"saved lessons":"62 terms")+`<div class="panel" id="results">${results()}</div>`);
+  page(saved?"Saved lessons":"Glossary",(saved?"":picker())+search(saved?"saved lessons":count(inScope(filter).length,"term"))+`<div class="panel" id="results">${results()}</div>`);
   $(".search input").oninput=e=>$("#results").innerHTML=results(e.target.value);
 }
 function render(){
   stopVoice();
-  route=location.hash.slice(1)||"course";
+  const [view,scope]=location.hash.slice(1).split("/");
+  route=view||"course";
+  filter=scopeTitles.has(scope)?scope:"all";
   current=route.startsWith("lesson-")?lookup(route.slice(7).replace("-",".")):null;
-  if(current){openUnits.add(current.unit);lesson(current)}
+  if(current){openUnits.add(current.exam);lesson(current)}
   else if(route==="practice")practice();
   else if(["quiz","exam","missed"].includes(route))run(route);
   else if(route==="cards")cards();
@@ -307,7 +333,8 @@ document.addEventListener("click",e=>{
   if(act==="unknown"||act==="shuffle")cards(act==="unknown");
 });
 document.addEventListener("change",e=>{
-  if(e.target.id==="scope"){filter=Number(e.target.value);render()}
+  if(e.target.id==="scope")location.hash=route+"/"+e.target.value;
+  if(e.target.dataset.task)update("checklist",e.target.dataset.task,e.target.checked);
 });
 window.addEventListener("hashchange",render);
 render();

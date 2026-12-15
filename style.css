@@ -189,3 +189,31 @@ select{max-width: min(48vw,370px)}
 }
 @media(max-width:380px){.hero img{width:52%;right:-10%}.stats{width:60%}.heading h2{font-size:22px}.heading .search{width:45%}.search svg{display:none}.reading>.row{gap:6px}.back{font-size:13px}}
 
+
+/* Course schedule and local checklists */
+.reg h4{font-size:14px;line-height:1.5;text-transform:none;letter-spacing:0}
+.reg+.reg{border-top:1px solid var(--line)}
+.lessonrow small,.sidebar small{white-space:nowrap;font-size:12px}
+.task,.grades{display:flex;align-items:center;gap:9px;font-size:14px}
+.task{cursor:pointer;color:var(--sub);width:fit-content;padding:8px 0}
+.task input{margin:0;accent-color:var(--accent);width:17px;height:17px;flex-shrink:0}
+.task:has(:checked){color:var(--accent)}
+.reg .task{padding-bottom:16px}
+.grades{flex-wrap:wrap;gap:4px 20px}
+.block-tools{border-top:1px solid var(--line);padding:14px 0 18px}
+article .block-tools{margin-top:20px}
+.block-tools .actions{gap:10px;margin:12px 0 0}
+.note,.schedule p{font-size:14px;line-height:1.6;color:var(--sub);margin:14px 0 0}
+article .eyebrow{flex-wrap:wrap}
+.sub>.inline+.search{margin-top:18px}
+@media(max-width:670px){
+ .grades strong{width:100%}
+ .block-tools .actions a{font-size:13px;padding:8px 12px;flex:1 0 auto}
+ .reg .task{font-size:13px}
+ .lessonrow{align-items:start;flex-wrap:wrap;display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 10px}
+ .lessonrow .bubble{grid-row:1/3;align-self:center}
+ .lessonrow small{grid-area:1/2}
+ .lessonrow>span:nth-of-type(2){grid-area:2/2}
+ .lessonrow time{grid-area:1/4/3/5;align-self:center}
+ .lessonrow>svg{grid-area:1/3/3/4;align-self:center}
+}

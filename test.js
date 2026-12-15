@@ -18,6 +18,7 @@ const context=vm.createContext({
     querySelectorAll:()=>[...element("#main").innerHTML.matchAll(/<input type="number".*?value="([0-9]+)"/g)].map(m=>({valueAsNumber:Number(m[1]),validity:{valid:true}})),
     addEventListener:(name,fn)=>events[name]=fn},
   window:{scrollTo(){},addEventListener:(name,fn)=>events[name]=fn},
+  checkTask(task,checked){events.change({target:{dataset:{task},checked}})},
   click(act,index=0){
     events.click({target:{closest:s=>s==="button[data-act]"?{dataset:{act,index}}:null}});
   }
@@ -40,6 +41,53 @@ vm.runInContext(`
     click("answer",q.choices.findIndex(c=>(c===q.answer)===correct));
     click("next");
   };
+  assert.equal(assigned.length,49);
+  assert.equal(extra.length,13);
+  assert.equal(new Set([...assigned,...extra]).size,62);
+  assert.equal(assigned.reduce((s,l)=>s+l.scheduledSeconds,0),62969);
+  assert.equal(assigned.filter(l=>l.listed!==l.time).length,4);
+  assert.deepEqual(blocks.map(b=>b.items.length),[9,9,16,15,13]);
+  assert.deepEqual(blocks.map(b=>Object.keys(b.sections).join(",")),["2.01,4.01,4.02","5.01,5.02","6.01,6.02,6.03","7.01,9.01,9.02","8.01"]);
+  assert.deepEqual(inScope("6.03").map(l=>l.id),["3.15","3.16","3.12","3.13","3.14"]);
+  assert.equal(inScope("4.01")[0].id,"2.2");
+  assert.equal((main.innerHTML.match(/data-task=/g)||[]).length,19);
+  checkTask("quiz1",true);
+  checkTask("uw4.01",true);
+  assert.deepEqual(loadProgress().checklist,["quiz1","uw4.01"]);
+  checkTask("quiz1",false);
+  assert.deepEqual(loadProgress().checklist,["uw4.01"]);
+  assert(!assigned.some(l=>l.reg==="8.01"));
+  for(const b of blocks){
+    visit("#exam/"+b.scope);
+    assert.equal(quiz.list.length,b.items.length);
+    assert(quiz.list.every(q=>q.l.scope===b.scope));
+    visit("#cards/"+b.scope);
+    assert.equal(deck.items.length,b.items.length);
+  }
+  for(const scope of scopeTitles.keys()){
+    visit("#quiz/"+scope);
+    assert(quiz.list.every(q=>inScope(scope).includes(q.l)));
+    visit("#glossary/"+scope);
+    assert.equal((main.innerHTML.match(/class="entry"/g)||[]).length,inScope(scope).length);
+  }
+  visit("#lesson-2-8");
+  assert(main.innerHTML.includes("#lesson-5-1"));
+  visit("#lesson-5-9");
+  assert(main.innerHTML.includes("#lesson-3-1"));
+  visit("#lesson-3-14");
+  assert(main.innerHTML.includes("#lesson-6-1"));
+  visit("#lesson-2-3");
+  assert(main.innerHTML.includes("35:41 assigned · 23:25 in UWorld"));
+  visit("#lesson-4-1");
+  assert.equal(loadProgress().last,"2.3");
+  click("complete");
+  visit("#course");
+  assert(main.innerHTML.includes("0 of 49"));
+  const supplemental=makeQuestion(extra[0]);
+  grade(supplemental,extra[0].wrong1);
+  assert.equal(makeQuiz("missed","all").list.length,0);
+  assert.equal(makeQuiz("missed","extra").list.length,1);
+  grade(supplemental,supplemental.answer);
   for(const l of lessons){
     assert(l.steps.every(pair=>pair.length===2&&pair.every(Boolean)));
     assert(l.solution&&l.example&&l.reason&&l.definition);
@@ -66,9 +114,9 @@ vm.runInContext(`
   assert.equal(labs["6.6"][2]([9000,500,10000])[0][1],1500);
   assert.equal(labs["6.8"][2]([12000,10000,20000])[0][1],4000);
   assert.equal(labs["7.5"][2]([120000,75000,30000])[2][1],15000);
-  click("save");visit("#saved");assert(main.innerHTML.includes("7.7"));
+  click("save");visit("#saved");assert(main.innerHTML.includes("9.02 · 2"));
   visit("#exam");
-  assert.equal(new Set(quiz.list.map(q=>q.l.unit)).size,7);
+  assert.equal(new Set(quiz.list.map(q=>q.l.reg)).size,11);
   assert.equal(new Set(quiz.list.map(q=>q.id)).size,20);
   for(let i=0;i<20;i++){
     assert.equal(state.missed.length,0);
@@ -76,15 +124,16 @@ vm.runInContext(`
     respond(i!==0);
   }
   assert.equal(loadProgress().exams[0].score,19);
+  assert.deepEqual(loadProgress().checklist,["uw4.01"]);
   assert.equal(state.missed.length,1);
   visit("#missed");respond(true);
   assert.equal(loadProgress().missed.length,0);
   visit("#practice");visit("#quiz");assert.equal(quiz.list.length,10);
   visit("#cards");click("flip");click("know");
   assert.equal(loadProgress().known.length,1);
-  click("unknown");assert.equal(deck.items.length,61);
+  click("unknown");assert.equal(deck.items.length,48);
   visit("#glossary");assert(main.innerHTML.includes("Subrogation"));
   visit("#course");assert(main.innerHTML.includes("100%"));
-  console.log("Passed: 62 lessons, 186 question variants, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
+  console.log("Passed: 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, 186 question variants, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
 `,context);
 
