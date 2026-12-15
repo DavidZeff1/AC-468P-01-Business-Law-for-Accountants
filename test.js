@@ -41,6 +41,37 @@ vm.runInContext(`
     click("answer",q.choices.findIndex(c=>(c===q.answer)===correct));
     click("next");
   };
+  assert.equal(nextAssessment().id,"quiz1");
+  visit("#guide");
+  assert.equal((main.innerHTML.match(/data-task=/g)||[]).length,8);
+  assert.equal(assessments.reduce((s,a)=>s+a.weight,0),100);
+  assert.deepEqual(assessments.map(a=>a.url.split("/").pop()),["1316136","1316135","1316142","1316138","1316140","1316139","1316141","1316137"]);
+  for(const a of assessments){
+    assert(main.innerHTML.includes(a.url));
+    assert.equal(nextAssessment().id,a.id);
+    checkTask(a.id,true);
+  }
+  assert.equal(nextAssessment(),undefined);
+  for(const a of assessments)checkTask(a.id,false);
+  for(const b of gradedBlocks){
+    visit("#course/"+b.scope);
+    assert(openUnits.has(b.exam));
+    assert(main.innerHTML.includes("Graded in Canvas"));
+  }
+  visit("#grades");
+  assert.equal((main.innerHTML.match(/score out of 100/g)||[]).length,8);
+  assert.equal(gradePlan([],60).need,60);
+  assert.equal(gradePlan([0,0],60).need,80);
+  assert.equal(gradePlan([100,100],80).need,73.34);
+  assert.equal(gradePlan([null,100],70).remaining,82.5);
+  assert.equal(gradePlan([80,70,80,70,80,70,80,70],70).earned,73);
+  assert.equal(gradePlan([101],70),null);
+  assert.equal(gradePlan([-1],70),null);
+  assert.equal(gradePlan([NaN],70),null);
+  assert.match(gradeMessage(gradePlan([0,0],90),90),/out of reach/);
+  assert.equal(letter(gradePlan(Array(8).fill(59.99),60).earned),"F");
+  assert.deepEqual([60,70,80,90].map(letter),["D","C","B","A"]);
+  visit("#course");
   assert.equal(assigned.length,49);
   assert.equal(extra.length,13);
   assert.equal(new Set([...assigned,...extra]).size,62);
@@ -134,6 +165,6 @@ vm.runInContext(`
   click("unknown");assert.equal(deck.items.length,48);
   visit("#glossary");assert(main.innerHTML.includes("Subrogation"));
   visit("#course");assert(main.innerHTML.includes("100%"));
-  console.log("Passed: 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, 186 question variants, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
+  console.log("Passed: guide, grade calculator, 8 Canvas links, 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, 186 question variants, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");
 `,context);
 

@@ -18,3 +18,7 @@ Open `index.html` in a modern browser or serve the repository as a static site. 
 Progress, bookmarks and missed questions are stored in the current browser when storage is available. Read aloud uses the browser's available speech voices. The UWorld link opens the original library and requires course access.
 
 These notes describe general US principles and model UCC provisions. Local enactments, judicial tests, contracts and effective dates matter. Use the linked sources and assigned course materials for details. This is an educational project and does not provide case-specific legal advice.
+
+## Spring 2027 guide
+
+Open `#guide` for the assessment order, Canvas links, grade weights, deadlines and course resources. The overview pages require a UNA Canvas login. Checkmarks are manual reminders. Open `#grades` to model the 30% quiz and 70% exam weighting. Calculator inputs are temporary and never sent to Canvas. The course-specific assignment links and time limits in `guide.js` should be checked against Canvas before reusing this guide for another term.

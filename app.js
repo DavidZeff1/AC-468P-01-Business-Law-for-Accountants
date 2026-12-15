@@ -42,12 +42,12 @@ const openUnits=new Set([1]);
 let current,quiz,deck,filter="all",route,voice;
 function header(){
   document.documentElement.dataset.theme=state.dark?"dark":"light";
-  const nav=[["course","book","Course"],["practice","pen","Practice"],["cards","cards","Flashcards"],["glossary","list","Glossary"]];
+  const nav=[["course","book","Course"],["guide","badge","How to pass"],["practice","pen","Practice"],["cards","cards","Flashcards"],["glossary","list","Glossary"]];
   if(current)filter=current.scope;
-  const active=current?"course":["exam","missed","quiz"].includes(route)?"practice":route;
+  const active=route==="grades"?"guide":current?"course":["exam","missed","quiz"].includes(route)?"practice":route;
   $("header").innerHTML=`<div class="wrap bar">
     ${link("#course",icon("scales",28)+"AC-468P","brand")}
-    <nav aria-label="Main">${nav.map(([url,i,title])=>link("#"+url+(url==="course"||filter==="all"?"":"/"+filter),icon(i,17)+title,active===url?"active":"")).join("")}</nav>
+    <nav aria-label="Main">${nav.map(([url,i,title])=>link("#"+url+(url==="course"||url==="guide"||filter==="all"?"":"/"+filter),icon(i,17)+title,active===url?"active":"")).join("")}</nav>
     <div class="tools">${btn("theme",icon(state.dark?"sun":"moon",19),"round",'aria-label="Toggle dark mode"')}
     <a class="uw" target="_blank" rel="noopener noreferrer" href="${uw}">UWorld ${icon("up",15)}</a></div></div>`;
 }
@@ -57,15 +57,19 @@ function search(what){
 function lessonRow(l){
   return link(keyLink(l),`<span class="bubble ${done(l)?"passed":""}">${icon(done(l)?"check":"play",14)}</span><small>${l.reg} · ${l.number}</small><span>${l.title}</span>${state.saved.includes(l.id)?icon("mark",14):""}<time title="${l.listed===l.time?"Lecture duration":"UWorld shows "+l.time}">${l.listed}${l.listed!==l.time?"*":""}</time>`,"lessonrow");
 }
-function tick(id,label){
-  return `<label class="task"><input type="checkbox" data-task="${id}" ${state.checklist.includes(id)?"checked":""}>${label}</label>`;
+function tick(id,label,description=label){
+  return `<label class="task"><input type="checkbox" aria-label="${description}" data-task="${id}" ${state.checklist.includes(id)?"checked":""}>${label}</label>`;
 }
 function examTools(b){
   return `<div class="block-tools">
-    ${b.exam?`<div class="grades"><strong>Graded in Canvas</strong>${tick("quiz"+b.exam,"Quiz "+b.exam)}${tick("exam"+b.exam,"Exam "+b.exam)}</div>`:""}
+    <div class="eyebrow">Practice here · ungraded</div>
     <div class="actions">${link("#quiz/"+b.scope,icon("pen",16)+"Practice quiz","ghost")}
     ${link("#cards/"+b.scope,icon("cards",16)+"Flashcards","ghost")}
-    ${b.exam?link("#exam/"+b.scope,icon("exam",16)+"Mock exam "+b.exam,"primary"):""}</div>
+    ${b.exam?link("#exam/"+b.scope,icon("exam",16)+"Mock exam "+b.exam,"ghost"):""}</div>
+    ${b.exam?`<div class="graded-area"><div><h3>Graded in Canvas</h3>
+      <small>20 questions each · One attempt each</small>
+      <p>Take Quiz ${b.exam} first, then Exam ${b.exam} on these same sections. Mark each done here after submitting.</p></div>
+      ${gradedPair(b)}</div>`:""}
   </div>`;
 }
 function outlineRows(query=""){
@@ -92,25 +96,29 @@ function outlineRows(query=""){
   }).join("")||'<p class="panel pad">No lessons found. Try a term such as “authority”.</p>';
 }
 function home(){
+  const requested=gradedBlocks.find(b=>b.scope===filter);
+  if(requested){openUnits.clear();openUnits.add(requested.exam)}
   const n=assigned.filter(done).length, pct=Math.round(n*100/assigned.length);
   const last=assigned.find(l=>l.id===state.last);
   const start=last&&!done(last)?last:assigned.slice(assigned.indexOf(last)+1).find(l=>!done(l))||assigned.find(l=>!done(l))||assigned[0];
-  const shortcuts=[["cards/all","cards","Flashcards"],["exam/all","exam","Mixed mock exam"],["missed/all","review","Review mistakes",missedFor("all").length],["saved","mark","Saved lessons",state.saved.length]];
+  const shortcuts=[["grades","badge","Grade calculator"],["cards/all","cards","Flashcards"],["exam/all","exam","Mixed mock exam"],["missed/all","review","Review mistakes",missedFor("all").length],["saved","mark","Saved lessons",state.saved.length]];
   main.innerHTML=`<section class="hero"><div class="wrap">
     <div class="eyebrow"><i></i> AC-468P-01 <b>·</b> Learning hub</div>
     <h1>Business Law<br><em>for Accountants</em></h1>
-    <div class="stats">${label("grid","4 exams")}${label("book","49 lessons")}${label("clock",duration(assigned)+" assigned")}</div>
-    ${link(keyLink(start),(n===assigned.length?"Review course":last||n?"Resume learning":"Start learning")+icon("arrow"),"primary")}
+    <div class="stats">${label("grid","4 quizzes + 4 exams")}${label("book","49 lessons")}${label("clock",duration(assigned)+" assigned")}</div>
+    <div class="hero-links">${link(keyLink(start),(n===assigned.length?"Review course":last||n?"Resume learning":"Start learning")+icon("arrow"),"primary")}
+    ${link("#guide","How to pass"+icon("next",16),"inline")}</div>
     <img src="court.svg" alt="" fetchpriority="high"></div></section>
     <div class="wrap dashboard">
       <section><div class="row heading"><h2>Course outline</h2>${search("lessons")}</div>
       <div id="outline">${outlineRows()}</div>
       <p class="note">* Times follow the assignment schedule. Open a starred lesson to compare the UWorld duration.</p></section>
-      <aside><div class="panel pad"><div class="row"><h3>Your progress</h3><strong class="percent">${pct}%</strong></div>
+      <aside><div class="panel pad next-card"><div id="nextStep">${nextStep()}</div></div>
+      <div class="panel pad"><div class="row"><h3>Study progress</h3><strong class="percent">${pct}%</strong></div>
       ${progress(n,assigned.length)}<span class="muted">${n} of 49 assigned lessons completed</span></div>
       <div class="panel shortcuts"><h3>Study tools</h3>${shortcuts.map(([url,i,title,num])=>link("#"+url,`${icon(i,19)}${title}${num!==undefined?`<small>${num}</small>`:""}${icon("next",16)}`)).join("")}</div>
-      <div class="panel pad schedule"><h3>Course checklist</h3>
-      <p>Complete each graded quiz and exam in Canvas. Use the checkboxes here to track them yourself.</p>
+      <div class="panel pad schedule"><h3>What counts?</h3>
+      <p>Your four Canvas quizzes count for 30% and your four exams for 70%. Earn 60% overall to pass. ${link("#guide","See the full guide","inline back")}</p>
       <p>UWorld assignments and practice on this site are ungraded. REG 8 is excluded from the four exams.</p></div>
       </aside></div>`;
   $(".search input").oninput=e=>$("#outline").innerHTML=outlineRows(e.target.value);
@@ -293,6 +301,8 @@ function render(){
   filter=scopeTitles.has(scope)?scope:"all";
   current=route.startsWith("lesson-")?lookup(route.slice(7).replace("-",".")):null;
   if(current){openUnits.add(current.exam);lesson(current)}
+  else if(route==="guide")passGuide();
+  else if(route==="grades")gradePage();
   else if(route==="practice")practice();
   else if(["quiz","exam","missed"].includes(route))run(route);
   else if(route==="cards")cards();
@@ -302,6 +312,11 @@ function render(){
   document.title=(current?.title||main.querySelector("h1").textContent.replace("Lawfor","Law for"))+" · AC-468P";
   window.scrollTo(0,0);
   main.focus({preventScroll:true});
+  if(route==="course"&&filter.startsWith("exam")){
+    const target=$('.unit[data-unit="'+filter.slice(4)+'"]');
+    target?.scrollIntoView({block:"start"});
+    target?.querySelector("summary")?.focus({preventScroll:true});
+  }
 }
 document.addEventListener("click",e=>{
   const step=e.target.closest(".map a, .skip");
@@ -309,6 +324,10 @@ document.addEventListener("click",e=>{
   const button=e.target.closest("button[data-act]");
   if(!button)return;
   const act=button.dataset.act;
+  if(act==="clearGrades"){
+    for(const field of document.querySelectorAll(".scores input"))field.value="";
+    refreshEstimate();
+  }
   if(act==="theme"){state.dark=!state.dark;save();header()}
   if(act==="save"){update("saved",current.id,!state.saved.includes(current.id));$("#saveBtn").innerHTML=saveButton(current)}
   if(act==="speak")speak();
@@ -334,7 +353,10 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{
   if(e.target.id==="scope")location.hash=route+"/"+e.target.value;
-  if(e.target.dataset.task)update("checklist",e.target.dataset.task,e.target.checked);
+  if(e.target.dataset.task){
+    update("checklist",e.target.dataset.task,e.target.checked);
+    if(route==="course")$("#nextStep").innerHTML=nextStep();
+  }
 });
 window.addEventListener("hashchange",render);
 render();

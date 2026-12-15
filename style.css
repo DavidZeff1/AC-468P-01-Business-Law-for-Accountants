@@ -217,3 +217,93 @@ article .eyebrow{flex-wrap:wrap}
  .lessonrow time{grid-area:1/4/3/5;align-self:center}
  .lessonrow>svg{grid-area:1/3/3/4;align-self:center}
 }
+
+/* How to pass and Canvas links */
+.hero-links,.road-links,.road-topic,.graded-pair,.graded-area,.timer,.weight-bar{display:flex;align-items:center}
+.hero-links{gap:23px}
+.hero-links>.inline{color:#def2e6;font-weight:600}
+.hero-links>.inline:hover,.guide a.inline:hover,.next-card a:hover,.assessment-link:hover{text-decoration:underline}
+.unit{scroll-margin-top:20px}
+.guide{padding:32px 0 60px}
+.guide h1{margin:24px 0 12px}
+.guide .lead{font-size:18px;line-height:1.55;max-width:835px}
+.guide-grid{display:grid;grid-template-columns:minmax(0,1fr) 335px;gap:32px;margin-top:32px}
+.guide-grid h2{font-size:29px;margin:0 0 9px}
+.guide-grid .note+h2{margin-top:34px}
+.guide-grid p,.block-tools p,.next-card p{color:var(--sub);line-height:1.6}
+.guide-grid p strong{color:var(--ink)}
+.guide a.inline,.next-card a,.assessment-link{font-weight:600;color:var(--accent);gap:5px}
+.roadmap{margin:19px 0 12px}
+.road-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:22px}
+.road-row+.road-row,.platforms li+li{border-top:1px solid var(--line)}
+.road-topic{gap:14px;align-items:flex-start}
+.road-topic .tile{width:34px;height:34px;font:600 17px var(--serif)}
+.road-topic strong,.road-topic small{font-size:14px;display:block}
+.road-topic strong{margin:6px 0 1px}
+.road-links{gap:14px;font-size:14px;margin-top:9px;flex-wrap:wrap}
+.graded-pair{gap:9px;justify-content:space-between;flex-shrink:0}
+.graded-pair>svg{color:var(--sub)}
+.assessment{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px 11px 3px;min-width:116px;background:var(--bg)}
+.assessment small{font-size:12px;margin-top:2px;white-space:nowrap}
+.assessment .task{font-size:13px;gap:6px}
+.assessment:has(:checked){background:var(--soft)}
+.assessment-link{font-size:15px}
+.graded-area{justify-content:space-between;gap:16px;margin-top:20px;background:var(--soft);padding:16px;border-radius:12px}
+.graded-area .assessment{background:var(--panel)}
+.graded-area p,.block-tools p{margin-top:5px;font-size:14px}
+.graded-area small{display:block;font-size:13px;margin-top:3px}
+.graded-area .assessment small{font-size:12px}
+.next-card{background:var(--soft)}
+.next-card h3{margin-top:9px}
+.next-card p{margin:8px 0;font-size:14px}
+.next-card a{display:flex;font-size:14px;margin-top:11px}
+.guide aside p{font-size:14px;margin-top:13px}
+.guide aside .primary{margin-top:17px;width:100%}
+.guide .refs{margin:16px 0 0;gap:9px 15px}
+.timer{display:grid;grid-template-columns:1fr auto;gap:6px;background:var(--soft);padding:12px 16px;border-radius:10px;margin-top:13px}
+.weight-bar{background:var(--pine);color:#fff;border-radius:7px;margin:15px 0;font-size:14px;overflow:hidden}
+.weight-bar span{display:block;padding:6px 0;text-align:center;flex:1;font-weight:600}
+.weight-bar span:first-child{flex:0 0 30%;background:var(--mint);color:var(--pine)}
+.platforms{list-style:none;padding:4px 22px}
+.platforms li{padding:16px 0}
+.platforms p{margin-top:4px;font-size:14px}
+.planner{margin-top:20px}
+.planner output{background:var(--soft);display:block;padding:18px;border-radius:10px;margin-top:18px}
+.planner output b{display:block;color:var(--accent);font-size:17px}
+.scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;margin:20px 0}
+.scores label{font-weight:600}
+.scores input{display:block;border-radius:8px;padding:10px;width:100%;font:inherit;background:var(--panel);color:inherit;border:1px solid var(--line);margin-top:4px}
+.scores input:invalid{border-color:var(--bad)}
+.scores small{font-weight:400}
+.planner .note{font-size:14px}
+@media(max-width:1150px){
+ .bar{gap:16px}.bar nav{gap:2px}.bar nav a{padding:9px 10px}
+ .guide-grid{grid-template-columns:minmax(0,1fr) 293px;gap:20px}
+ .road-row{padding:19px 17px;gap:12px}.road-topic{gap:10px}
+ .graded-area{align-items:flex-start;flex-wrap:wrap}
+}
+@media(max-width:1000px){
+ .guide-grid{grid-template-columns:minmax(0,1fr)}.guide-grid aside{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ .guide-grid aside .panel+.panel{margin-top:0}
+ .guide-grid aside .panel:nth-child(2){grid-column:2;grid-row:1/3}
+ .bar nav a{white-space:nowrap;padding:8px}.bar .tools{gap:4px}
+}
+@media(min-width:851px) and (max-width:965px){.bar nav a svg{display:none}}
+@media(max-width:850px){.bar{gap:10px}.guide-grid{margin-top:22px}}
+@media(max-width:670px){
+ .bar nav a{font-size:12px;padding:8px 4px;flex:auto}
+ .hero-links{align-items:flex-start;flex-direction:column;gap:12px;font-size:14px}
+ .guide{padding-top:20px}.guide .lead{font-size:16px}.guide-grid h2{font-size:24px}
+ .guide-grid aside{display:block}.guide-grid aside .panel+.panel{margin-top:14px}
+ .road-row{grid-template-columns:minmax(0,1fr);gap:16px}
+ .road-links{margin-top:6px}.assessment{min-width:0;flex:1;padding:10px 5px 2px}
+ .graded-pair{width:100%;gap:5px}.graded-area{padding:12px}
+ .scores small{display:block;font-size:12px}.scores{gap:13px}
+ .guide .eyebrow{letter-spacing:1px;font-size:10px}
+ .next-card{margin-bottom:14px}
+}
+@media(max-width:365px){
+ .bar nav{flex-wrap:wrap}.bar nav a{padding:7px 3px;font-size:11px}
+ .graded-pair>svg{display:none}.graded-area{padding:9px}.assessment small,.graded-area .assessment small{font-size:11px}
+ .hero .primary{gap:9px}.hero .stats{width:68%}
+}
