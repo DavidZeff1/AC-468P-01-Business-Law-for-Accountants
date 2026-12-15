@@ -100,7 +100,9 @@ vm.runInContext(`
     }
     assert(quiz.list.every(q=>q.l.scope===b.scope));
     visit("#cards/"+b.scope);
-    assert.equal(deck.items.length,b.items.length);
+    assert.equal(deck.items.length,glossaryTerms(b.scope).length);
+    assert.equal(new Set(deck.items.map(c=>c.id)).size,deck.items.length);
+    for(const c of deck.items)assert(c.term&&c.definition&&b.items.includes(c.l));
   }
   for(const scope of scopeTitles.keys()){
     visit("#quiz/"+scope);
@@ -191,7 +193,7 @@ vm.runInContext(`
   visit("#practice");visit("#quiz");assert.equal(quiz.list.length,10);
   visit("#cards");click("flip");click("know");
   assert.equal(loadProgress().known.length,1);
-  click("unknown");assert.equal(deck.items.length,48);
+  click("unknown");assert.equal(deck.items.length,glossaryTerms("all").length-1);
   visit("#glossary");assert(main.innerHTML.includes("Subrogation"));
   visit("#course");assert(main.innerHTML.includes("100%"));
   console.log("Passed: guide, grade calculator, 8 Canvas links, 4 exam scopes, 11 assigned sections, 49 scheduled and 13 supplemental lessons, " + questionCount("all") + " assigned practice prompts, " + glossaryTerms("all").length + " glossary entries, 5 calculators, quiz grading, missed review, bookmarks, flashcards and progress.");

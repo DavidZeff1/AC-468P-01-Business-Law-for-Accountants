@@ -222,11 +222,10 @@ function picker(){
   return `<label class="inline">Scope <select id="scope" aria-label="Choose an exam or REG section">${[...scopeTitles].map(([id,title])=>`<option value="${id}" ${id===filter?"selected":""}>${title}</option>`).join("")}</select></label>`;
 }
 function practice(){
-  const n=inScope(filter).length;
   const tools=[
     ["quiz","pen","Quick practice",Math.min(questionCount(filter),10)+" questions with instant feedback"],
     ["exam","exam","Mock exam",count(Math.min(questionCount(filter),20),"question")+" with feedback at the end"],
-    ["cards","cards","Flashcards",count(n,"term")+" to recall and check"],
+    ["cards","cards","Flashcards",count(glossaryTerms(filter).length,"term")+" to recall and check"],
     ["missed","review","Review mistakes",count(missedFor(filter).length,"question")+" in this selection"]
   ];
   page("Practice",picker()+`<p class="muted">Choose an exam or section to focus your practice. Only assessments taken in Canvas count toward your grade.</p><div class="modes">${tools.map(([url,i,t,detail])=>link("#"+url+"/"+filter,`${icon(i,25)}<h3>${t}</h3>${detail}`,"panel pad")).join("")}</div>
@@ -280,17 +279,17 @@ function toggleDone(){
   $(".here").innerHTML=`<small>${current.reg} · ${current.number}</small>${current.title}${done(current)?icon("check",15):""}`;
 }
 function cards(unknown=false){
-  const all=inScope(filter);
+  const all=glossaryTerms(filter);
   deck={items:shuffle(all.filter(l=>!unknown||!state.known.includes(l.id))),index:0,flipped:false};
   page("Flashcards",`<div class="quizbar">${picker()}${btn("unknown","Study remaining")}</div><div id="deck"></div>`);
   showCard();
 }
 function showCard(){
-  const {items,index,flipped}=deck,l=items[index],all=inScope(filter);
+  const {items,index,flipped}=deck,card=items[index],all=glossaryTerms(filter);
   const n=all.filter(x=>state.known.includes(x.id)).length;
-  $("#deck").innerHTML=l?`<div class="row"><small>Card ${index+1} of ${items.length}</small><small>${n} of ${all.length} known</small></div>
-  ${btn("flip",`<small>${flipped?"Definition":"Recall the meaning"}</small><span>${flipped?l.definition:l.term}</span>${label("flip","Flip card")}`,"flash panel")}
-  <div class="row">${btn("again","Study again","ghost",flipped?"":"disabled")}${link(keyLink(l),l.sectionLabel,"inline")}${btn("know","I know it","primary",flipped?"":"disabled")}</div>`:
+  $("#deck").innerHTML=card?`<div class="row"><small>Card ${index+1} of ${items.length}</small><small>${n} of ${all.length} known</small></div>
+  ${btn("flip",`<small>${flipped?"Definition":"Recall the meaning"}</small><span class="${flipped?"card-definition":""}">${flipped?card.definition:card.term}</span>${label("flip","Flip card")}`,"flash panel")}
+  <div class="row">${btn("again","Study again","ghost",flipped?"":"disabled")}${link(keyLink(card.l),card.l.sectionLabel,"inline")}${btn("know","I know it","primary",flipped?"":"disabled")}</div>`:
   `<div class="panel pad"><h3>${n} of ${all.length} terms known</h3><p>${n===all.length?"You marked every term in this set as known.":"Try another round with just the remaining terms."}</p>
   <div class="actions">${btn("shuffle","Shuffle all") }${n<all.length?btn("unknown","Study remaining","primary"):""}</div></div>`;
 }

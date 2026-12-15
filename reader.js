@@ -184,7 +184,7 @@ function decisionTree(l){
 }
 function comparison(l){
   return `<section id="rules"><h2>Rules &amp; examples</h2>
-    <table class="rules panel"><thead><tr><th>Concept</th><th>How to apply it</th></tr></thead>
+    <table class="concept-table panel"><thead><tr><th>Concept</th><th>How to apply it</th></tr></thead>
     <tbody>${l.deep.concepts.map(({term,rule,scenario})=>`<tr><th scope="row">${term}</th><td>${rule}
     <details><summary>See example ${icon("down",16)}</summary><p>${scenario} <b>${term}</b></p></details></td></tr>`).join("")}</tbody></table></section>`;
 }
@@ -202,6 +202,6 @@ function spokenLesson(l){
     "Worked example",l.example,l.solution,...(deep?[takeaways[l.id]]:[])];
 }
 function glossaryTerms(scope){
-  return inScope(scope).flatMap(l=>[{l,term:l.term,definition:l.definition},
-    ...(l.deep?.concepts||[]).filter(c=>c.term.toLowerCase()!==l.term.toLowerCase()).map(c=>({l,term:c.term,definition:c.rule}))]);
+  return inScope(scope).flatMap(l=>[{l,id:l.id,term:l.term,definition:l.definition},
+    ...(l.deep?.concepts||[]).filter(c=>c.term.toLowerCase()!==l.term.toLowerCase()).map(c=>({l,id:l.id+"/"+c.term,term:c.term,definition:c.rule}))]);
 }
