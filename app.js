@@ -44,7 +44,7 @@ function header(){
   document.documentElement.dataset.theme=state.dark?"dark":"light";
   const nav=[["course","book","Course"],["guide","badge","How to pass"],["practice","pen","Practice"],["cards","cards","Flashcards"],["glossary","list","Glossary"]];
   if(current)filter=current.scope;
-  const active=route==="grades"?"guide":current?"course":["exam","missed","quiz"].includes(route)?"practice":route;
+  const active=route==="grades"?"guide":current||route==="start"?"course":["exam","missed","quiz"].includes(route)?"practice":route;
   $("header").innerHTML=`<div class="wrap bar">
     ${link("#course",icon("scales",28)+"AC-468P","brand")}
     <nav aria-label="Main">${nav.map(([url,i,title])=>link("#"+url+(url==="course"||url==="guide"||filter==="all"?"":"/"+filter),icon(i,17)+title,active===url?"active":"")).join("")}</nav>
@@ -55,7 +55,7 @@ function search(what){
   return `<label class="search">${icon("search",17)}<input type="search" placeholder="Search ${what}" aria-label="Search ${what}"></label>`;
 }
 function lessonRow(l){
-  return link(keyLink(l),`<span class="bubble ${done(l)?"passed":""}">${icon(done(l)?"check":"play",14)}</span><small>${l.reg} · ${l.number}</small><span>${l.title}</span>${state.saved.includes(l.id)?icon("mark",14):""}<time title="${l.listed===l.time?"Lecture duration":"UWorld shows "+l.time}">${l.listed}${l.listed!==l.time?"*":""}</time>`,"lessonrow");
+  return link(keyLink(l),`<span class="bubble ${done(l)?"passed":""}">${icon(done(l)?"check":"play",14)}</span><small>${l.numberLabel||l.reg+" · "+l.number}</small><span>${l.title}</span>${state.saved.includes(l.id)?icon("mark",14):""}<time title="${l.listed===l.time?"Lecture duration":"UWorld shows "+l.time}">${l.listed}${l.listed!==l.time?"*":""}</time>`,"lessonrow");
 }
 function tick(id,label,description=label){
   return `<label class="task"><input type="checkbox" aria-label="${description}" data-task="${id}" ${state.checklist.includes(id)?"checked":""}>${label}</label>`;
@@ -76,7 +76,7 @@ function outlineRows(query=""){
   const q=query.trim().toLowerCase();
   return blocks.map((b,index)=>{
     const all=b.items;
-    const matches=all.filter(l=>[l.sectionLabel,l.title,l.group,b.title,b.label,l.chapter,l.term,l.definition,...l.steps.flat(),...(l.deep?.concepts.flatMap(c=>[c.term,c.rule,c.scenario])||[])].join(" ").toLowerCase().includes(q));
+    const matches=all.filter(l=>[l.sectionLabel,l.title,l.group,b.title,b.label,l.chapter,l.term,l.definition,...l.steps.flat(),...storyWords(l),l.numberLabel,...(l.deep?.concepts.flatMap(c=>[c.term,c.rule,c.scenario])||[])].join(" ").toLowerCase().includes(q));
     if(!matches.length)return "";
     const n=all.filter(done).length;
     const expanded=q?true:openUnits.has(b.exam);
@@ -89,7 +89,7 @@ function outlineRows(query=""){
     }).join("");
     return `<details class="unit panel" data-unit="${b.exam}" ${expanded?"open":""}>
     <summary><span class="tile tone${index+1}">${icon(b.icon,23)}</span>
-    <span class="unitname"><small>${b.exam?"Quiz "+b.exam+" &amp; Exam "+b.exam:"REG 8 · Outside exam scope"}</small><strong>${b.title}</strong></span>
+    <span class="unitname"><small>${b.exam?"Chapter "+b.exam+" · Quiz "+b.exam+" &amp; Exam "+b.exam:"REG 8 · Outside exam scope"}</small><strong>${b.title}</strong></span>
     <span class="meta">${count(matches.length,"lesson")} <span>·</span> ${duration(matches)}</span>
     <span class="mini">${n}/${all.length}${progress(n,all.length)}</span>${icon("down")}</summary>
     <div class="rows">${b.exam?link("#map/"+b.scope,icon("grid",17)+"Study map &amp; printable summary"+icon("arrow",16),"inline back map-link"):""}${rows}${examTools(b)}</div></details>`;
@@ -106,11 +106,13 @@ function home(){
     <div class="eyebrow"><i></i> AC-468P-01 <b>·</b> Learning hub</div>
     <h1>Business Law<br><em>for Accountants</em></h1>
     <div class="stats">${label("grid","4 quizzes + 4 exams")}${label("book","49 lessons")}${label("clock",duration(assigned)+" assigned")}</div>
-    <div class="hero-links">${link(keyLink(start),(n===assigned.length?"Review course":last||n?"Resume learning":"Start learning")+icon("arrow"),"primary")}
+    <div class="hero-links">${link(last||n?keyLink(start):"#start",(n===assigned.length?"Review course":last||n?"Resume learning":"Start here · Chapter 0")+icon("arrow"),"primary")}
+    ${last||n?link("#start","Chapter 0","inline"):""}
     ${link("#guide","How to pass"+icon("next",16),"inline")}</div>
     <img src="court.svg" alt="" fetchpriority="high"></div></section>
     <div class="wrap dashboard">
       <section><div class="row heading"><h2>Course outline</h2>${search("lessons")}</div>
+      <a class="start-row panel" href="#start"><span class="tile tone1">${icon("book",22)}</span><span><small>Chapter 0 · Introduction</small><strong>What is business law?</strong></span>${icon("arrow")}</a>
       <div id="outline">${outlineRows()}</div>
       <p class="note">* Times follow the assignment schedule. Open a starred lesson to compare the UWorld duration.</p></section>
       <aside><div class="panel pad next-card"><div id="nextStep">${nextStep()}</div></div>
@@ -143,18 +145,20 @@ function lesson(l){
     <div class="row">${returnLink()}<div class="inline">${listen}<span id="saveBtn">${saveButton(l)}</span></div></div>
     <div class="reader">
     <aside class="panel sidebar"><details open><summary>${block.label} · ${block.title}${icon("down")}</summary>
-    ${block.items.map(x=>link(keyLink(x),`<small>${x.reg} · ${x.number}</small>${x.title}${done(x)?icon("check",15):""}`,x===l?"here":"")).join("")}
+    ${l.exam?link("#start","Chapter 0 · Introduction","back"):""}
+    ${block.items.map(x=>link(keyLink(x),`<small>${x.numberLabel||x.reg+" · "+x.number}</small>${x.title}${done(x)?icon("check",15):""}`,x===l?"here":"")).join("")}
     </details></aside>
     <article>
-    <div class="eyebrow">${l.exam?block.label:"Supplement"} · ${l.sectionLabel} ${label("clock",l.listed+(l.listed===l.time?" lecture":" assigned · "+l.time+" in UWorld"))}</div>
+    <div class="eyebrow">${l.exam?"Lesson "+l.numberLabel+" · "+block.label:"Supplement"} · ${l.sectionLabel} ${label("clock",l.listed+(l.listed===l.time?" lecture":" assigned · "+l.time+" in UWorld"))}</div>
     <h1>${l.title}</h1>
-    ${l.deep?studyNavigation(l):""}
+    ${l.deep?studyNavigation(l)+narrative(l):""}
+    ${l.deep?'<h2>How the rules fit together</h2>':""}
     <section class="definition"><h3>${l.term}</h3><p>${l.definition}</p></section>
     ${l.deep?decisionTree(l):""}
-    <h2>How it works</h2>
+    ${l.deep?`<details class="panel pad short-review"><summary>Three steps to remember ${icon("down")}</summary>`:"<h2>How it works</h2>"}
     ${l.deep?"":`<div class="map">${l.steps.map(([title],i)=>`<a href="#step${i+1}"><small>0${i+1}</small>${title}</a>`).join(icon("arrow"))}</div>`}
     ${l.steps.map(([title,detail],i)=>`<div id="step${i+1}" class="step"><b>${i+1}</b><div><h3>${title}</h3><p>${detail}</p></div></div>`).join("")}
-    ${l.deep?comparison(l):""}
+    ${l.deep?"</details>"+comparison(l):""}
     <section id="case" class="panel pad case"><div class="eyebrow">${icon("case")} Worked example</div><p>${l.example}</p>
     <details><summary>See the reasoning ${icon("down")}</summary><p>${l.solution}</p></details></section>
     ${labs[l.id]?calculator(l.id):""}
@@ -162,9 +166,10 @@ function lesson(l){
     <div class="refs">${readings(l).map(([name,url])=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${icon("up",14)}</a>`).join("")}</div>
     ${l.deep?`<div id="lesson-practice"><h2>Practice this lesson</h2><p class="muted">${l.deep.concepts.length+1} cases · 2 true or false · ${l.deep.concepts.length} rule checks. Choose one answer at a time. Missed questions are saved for review.</p></div>`:""}
     <div class="panel pad" id="session"></div>
+    ${nextStory(l,next)}
     ${l.exam&&next?.scope!==l.scope?examTools(block):""}
     <div class="row complete">${btn("complete",icon("check")+(done(l)?"Completed":"Mark complete"),done(l)?"ghost selected":"ghost",'aria-pressed="'+done(l)+'"')}
-    ${next?link(keyLink(next),(next.scope===l.scope?"Next lesson":blockOf(next).label+" lessons")+icon("arrow"),"primary"):link("#course","Course outline"+icon("arrow"),"primary")}</div>
+    ${next?link(keyLink(next),(next.scope===l.scope?"Next lesson":next.exam?"Chapter "+next.exam:blockOf(next).label+" lessons")+icon("arrow"),"primary"):link("#course","Course outline"+icon("arrow"),"primary")}</div>
     ${previous?link(keyLink(previous),icon("back",16)+"Previous lesson · "+previous.sectionLabel,"inline back"):""}
     <p id="voiceNote" role="status"></p></article></div></div>`;
   if(matchMedia("(max-width:850px)").matches)$(".sidebar details").open=false;
@@ -276,7 +281,7 @@ function toggleDone(){
   button.innerHTML=icon("check")+(done(current)?"Completed":"Mark complete");
   button.setAttribute("aria-pressed",String(done(current)));
   button.classList.toggle("selected",done(current));
-  $(".here").innerHTML=`<small>${current.reg} · ${current.number}</small>${current.title}${done(current)?icon("check",15):""}`;
+  $(".here").innerHTML=`<small>${current.numberLabel||current.reg+" · "+current.number}</small>${current.title}${done(current)?icon("check",15):""}`;
 }
 function cards(unknown=false){
   const all=glossaryTerms(filter);
@@ -311,6 +316,7 @@ function render(){
   filter=scopeTitles.has(scope)?scope:"all";
   current=route.startsWith("lesson-")?lookup(route.slice(7).replace("-",".")):null;
   if(current){openUnits.add(current.exam);lesson(current)}
+  else if(route==="start")introduction();
   else if(route==="map")examMap(gradedBlocks.find(b=>b.scope===filter)||gradedBlocks[0]);
   else if(route==="guide")passGuide();
   else if(route==="grades")gradePage();

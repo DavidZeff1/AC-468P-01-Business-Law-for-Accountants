@@ -391,3 +391,33 @@ article .eyebrow{flex-wrap:wrap}
 #lesson-practice{margin-bottom:16px}
 
 .flash .card-definition:first-of-type{font-family:inherit;font-size:clamp(17px,2vw,21px);line-height:1.55}
+
+/* The case comes before the lookup tables. */
+.hero-links{flex-wrap:wrap;row-gap:12px}
+.start-row{display:flex;align-items:center;gap:16px;padding:18px 22px;margin-bottom:14px}
+.start-row strong{display:block;font-size:18px}
+.start-row small{color:var(--accent);font-weight:600}
+.start-row svg:last-child{margin-left:auto;color:var(--accent)}
+.start-row .tile svg:last-child{margin:auto;color:#21634f}
+.start-row:hover{border-color:var(--accent)}
+.prose{max-width:70ch;scroll-margin-top:20px}
+.prose h2{font-size:clamp(27px,3vw,34px);margin:28px 0 14px}
+.prose h3{margin:28px 0 6px;font-size:21px;letter-spacing:-.03em}
+.prose p{font-size:17px;line-height:1.75;margin:10px 0 14px;text-wrap:pretty}
+.prose .scene{font:normal 21px/1.55 var(--serif);border-left:3px solid var(--accent);padding-left:18px}
+.predict,.continuity{background:var(--soft);border-radius:14px;padding:21px 24px;margin:25px 0}
+.predict summary,.short-review summary{color:var(--accent);font-weight:600}
+.predict details p{margin-bottom:0;padding-top:14px;border-top:1px solid var(--line)}
+.continuity small{display:block;margin-bottom:6px}
+.continuity a{font-size:16px;margin-top:4px}
+.journey{margin:16px 0}
+.journey a:first-child{border-top:0}
+.short-review{padding:16px 20px}
+.sidebar a small{flex:0 0 auto;min-width:26px}
+@media(max-width:670px){
+ .prose .scene{font-size:19px}.prose p{font-size:16px;line-height:1.67}
+ .prose h3{font-size:19px;margin-top:24px}.predict,.continuity,.start-row{padding:16px}
+ .start-row{gap:12px}.start-row strong{font-size:16px}.start-row small{font-size:13px}
+ .hero-links{gap:12px}.hero-links .inline{font-size:13px}
+}
+@media print{.prose h2,.prose h3{break-after:avoid}.predict{break-inside:avoid}}

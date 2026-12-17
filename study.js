@@ -131,11 +131,14 @@ function readings(l) {
   const sections={"3.5":209,"3.6":201,"3.9":601,"3.11":509,"3.13":706,"3.14":712,"3.16":716,"6.3":203,"6.4":310,"6.5":324,"6.6":610};
   const section=sections[l.id], chapter=l.unit===3?2:9;
   const extraSections={
+    "3.3":[205],"3.9":[508,602,608],"3.10":[609],"3.11":[510],"3.15":[715],
     "3.6":[202],"3.4":[312,313,314,315,316],"3.13":[702,705],"3.14":[713,714,715],
-    "6.3":[315],"6.5":[320,334],"6.6":[615,620]
+    "6.3":[315],"6.5":[320,322,334],"6.6":[609,615,620,623]
   };
-  const bankruptcyRules={"6.7":[303,547],"6.8":[507,523]};
+  const bankruptcyRules={"6.7":[303,547],"6.8":[507,523,524,727]};
   const more=[...(extraSections[l.id]||[]).map(n=>["UCC \u00a7"+chapter+"-"+n,ucc(chapter,n)]),
     ...(bankruptcyRules[l.id]||[]).map(n=>["11 USC \u00a7"+n,usc("11/"+n)])];
+  if(l.id==="1.1")more.push(["PCAOB · Inspection rules","https://pcaobus.org/about/rules-rulemaking/rules/section_4"]);
+  if(l.id==="2.8")more.push(["Circular 230 · Tax advice",cornell+"cfr/text/31/10.33"]);
   return [...(byId[l.id] || (section?[["UCC §"+chapter+"-"+section,ucc(chapter,section)],...sources[l.unit]]:sources[l.unit])),...more];
 }

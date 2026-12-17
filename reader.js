@@ -176,7 +176,7 @@ function studyNavigation(l){
   return `<div class="study-nav">
     ${external(uw,icon("book",16)+"UWorld · "+(pageRefs[l.id].includes(" – ")?"pp. ":"p. ")+pageRefs[l.id],"inline back")}
     ${link("#map/"+l.scope,icon("grid",16)+"Exam "+l.exam+" study map","inline back")}</div>
-    <div class="study-nav jumps">${[["tree","Decision diagram"],["rules","Rules & examples"],["case","Worked case"],["recap","Recap"],["session","Practice"]].map(([to,name])=>`<a href="#${to}">${name}</a>`).join("")}</div>`;
+    <div class="study-nav jumps">${[["explanation","Read the lesson"],["tree","Decision diagram"],["rules","Rules & examples"],["case","Worked case"],["recap","Recap"],["session","Practice"]].map(([to,name])=>`<a href="#${to}">${name}</a>`).join("")}</div>`;
 }
 function decisionTree(l){
   return `<figure class="decision" id="tree"><figcaption>${l.deep.decision}</figcaption>
@@ -197,7 +197,7 @@ function recap(l){
 }
 function spokenLesson(l){
   const deep=l.deep;
-  return [l.title,l.term,l.definition,...(deep?[deep.decision,...deep.branches.map(([a,b])=>a+". "+b)]:[]),
+  return [l.title,...storyWords(l),l.term,l.definition,...(deep?[deep.decision,...deep.branches.map(([a,b])=>a+". "+b)]:[]),
     ...l.steps.flat(),...(deep?deep.concepts.flatMap(c=>[c.term,c.rule,"Example. "+c.scenario,c.term]):[]),
     "Worked example",l.example,l.solution,...(deep?[takeaways[l.id]]:[])];
 }

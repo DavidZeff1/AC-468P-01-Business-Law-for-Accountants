@@ -42,6 +42,11 @@ vm.runInContext(`
     click("next");
   };
   assert.equal(nextAssessment().id,"quiz1");
+  assert(main.innerHTML.includes("#start"));
+  visit("#start");
+  assert(main.innerHTML.includes("What is business law?")&&main.innerHTML.includes("#lesson-1-1"));
+  assert.equal(state.last,"");
+  assert.equal(new Set(assigned.map(l=>l.numberLabel)).size,49);
   visit("#guide");
   assert.equal((main.innerHTML.match(/data-task=/g)||[]).length,8);
   assert.equal(assessments.reduce((s,a)=>s+a.weight,0),100);
@@ -142,6 +147,11 @@ vm.runInContext(`
     assert(main.innerHTML.includes(l.solution));
     assert(!$("#session").innerHTML.includes(l.reason));
     if(l.exam){
+      assert(l.story.sections.length>=3&&l.story.sections.every(pair=>pair.length===2&&pair.every(Boolean)));
+      assert(storyWords(l).join(" ").split(" ").length>=150);
+      assert(storyWords(l).every(sentence=>spokenLesson(l).includes(sentence)&&main.innerHTML.includes(sentence)));
+      assert(main.innerHTML.indexOf(l.story.question)<main.innerHTML.indexOf(l.deep.decision));
+      assert(outlineRows(l.story.question).includes(keyLink(l)));
       assert(pageRefs[l.id] && main.innerHTML.includes(pageRefs[l.id]));
       assert(main.innerHTML.includes(l.deep.decision) && main.innerHTML.includes(takeaways[l.id]));
       assert([2,3].includes(l.deep.branches.length));
@@ -176,7 +186,7 @@ vm.runInContext(`
   assert.equal(labs["6.6"][2]([9000,500,10000])[0][1],1500);
   assert.equal(labs["6.8"][2]([12000,10000,20000])[0][1],4000);
   assert.equal(labs["7.5"][2]([120000,75000,30000])[2][1],15000);
-  click("save");visit("#saved");assert(main.innerHTML.includes("9.02 · 2"));
+  click("save");visit("#saved");assert(main.innerHTML.includes("4.15"));
   visit("#exam");
   assert.equal(new Set(quiz.list.map(q=>q.l.reg)).size,11);
   assert.equal(new Set(quiz.list.map(q=>q.id)).size,20);
